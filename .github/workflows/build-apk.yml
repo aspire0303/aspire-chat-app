@@ -29,6 +29,36 @@ jobs:
       - name: Generate the Android project
         run: flutter create --platforms=android --org pk.aspire --project-name aspire_chat .
 
+      - name: Create notification sound channel
+        run: |
+          M=android/app/src/main/AndroidManifest.xml
+          F=$(find android/app/src/main -name 'MainActivity.kt' | head -1)
+          if [ -z "$F" ]; then echo "MainActivity.kt not found"; find android/app/src/main -name 'MainActivity*'; exit 1; fi
+          PKGLINE=$(grep -m1 '^package ' "$F")
+          cat > "$F" <<EOF
+          $PKGLINE
+
+          import android.app.NotificationChannel
+          import android.app.NotificationManager
+          import android.os.Build
+          import android.os.Bundle
+          import io.flutter.embedding.android.FlutterActivity
+
+          class MainActivity : FlutterActivity() {
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                      val nm = getSystemService(NotificationManager::class.java)
+                      val ch = NotificationChannel("aspire_default", "Aspire alerts", NotificationManager.IMPORTANCE_HIGH)
+                      ch.description = "Diary, results, fees and chat alerts"
+                      ch.enableVibration(true)
+                      nm.createNotificationChannel(ch)
+                  }
+              }
+          }
+          EOF
+          grep -q default_notification_channel_id "$M" || sed -i '0,/<\/application>/s//    <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="aspire_default" \/>\n    <\/application>/' "$M"
+          echo "--- channel step done"; grep -n "default_notification_channel_id" "$M"
       - name: Patch Android settings (package id, internet, app name, minSdk)
         run: |
           PKG=$(cat android_package.txt 2>/dev/null | tr -d '\r\n ')
