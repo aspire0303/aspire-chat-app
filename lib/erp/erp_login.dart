@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
 
 import 'charts.dart' show lighten, darken;
+import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+
 import 'erp_api.dart';
+import 'erp_config.dart';
 
 const _ink = Color(0xFF0F172A);
 const _muted = Color(0xFF64748B);
@@ -24,12 +29,53 @@ class _ErpLoginPageState extends State<ErpLoginPage> {
   String? _error;
   List<Map<String, dynamic>> _choices = [];
   String? _campus;
+  String? _probe;
+  bool _probing = false;
 
   @override
   void dispose() {
     _id.dispose();
     _pass.dispose();
     super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _loadLastId();
+  }
+
+  Future<void> _loadLastId() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      final last = p.getString('erp_last_id');
+      if (last != null && last.isNotEmpty && _id.text.isEmpty && mounted) setState(() => _id.text = last);
+    } catch (_) {}
+  }
+
+  Future<void> _rememberId(String id) async {
+    try {
+      await (await SharedPreferences.getInstance()).setString('erp_last_id', id);
+    } catch (_) {}
+  }
+
+  Future<void> _testConnection() async {
+    setState(() {
+      _probing = true;
+      _probe = null;
+    });
+    String msg;
+    try {
+      final r = await http.get(Uri.parse(erpBaseUrl)).timeout(const Duration(seconds: 20));
+      msg = 'Server reachable (HTTP ${r.statusCode}) at $erpBaseUrl';
+    } catch (e) {
+      msg = 'Cannot reach $erpBaseUrl. Check the phone internet connection. ($e)';
+    }
+    if (!mounted) return;
+    setState(() {
+      _probing = false;
+      _probe = msg;
+    });
   }
 
   void _resetChoice() {
@@ -67,6 +113,8 @@ class _ErpLoginPageState extends State<ErpLoginPage> {
         });
         return;
       }
+      await _rememberId(id);
+      TextInput.finishAutofillContext();
       widget.onSignedIn();
     } on ErpException catch (e) {
       if (mounted) {
@@ -79,7 +127,9 @@ class _ErpLoginPageState extends State<ErpLoginPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => AutofillGroup(child: _page(context));
+
+  Widget _page(BuildContext context) {
     return Scaffold(
       body: Container(
         width: double.infinity,
@@ -118,6 +168,7 @@ class _ErpLoginPageState extends State<ErpLoginPage> {
                       children: [
                         TextField(
                           controller: _id,
+                          autofillHints: const [AutofillHints.username],
                           keyboardType: TextInputType.emailAddress,
                           autocorrect: false,
                           onChanged: (_) => _resetChoice(),
@@ -131,6 +182,7 @@ class _ErpLoginPageState extends State<ErpLoginPage> {
                         const SizedBox(height: 14),
                         TextField(
                           controller: _pass,
+                          autofillHints: const [AutofillHints.password],
                           obscureText: _hide,
                           onChanged: (_) => _resetChoice(),
                           onSubmitted: (_) => _go(),
@@ -177,6 +229,9 @@ class _ErpLoginPageState extends State<ErpLoginPage> {
                         ),
                         const SizedBox(height: 4),
                         const Center(child: Text('Your screen opens automatically for your role.', style: TextStyle(fontSize: 11, color: _muted))),
+                        const SizedBox(height: 6),
+                        Center(child: TextButton(onPressed: _probing ? null : _testConnection, child: Text(_probing ? 'Testing...' : 'Test connection'))),
+                        Center(child: Text(_probe ?? 'Server: $erpBaseUrl', textAlign: TextAlign.center, style: const TextStyle(fontSize: 10, color: _muted))),
                       ],
                     ),
                   ),

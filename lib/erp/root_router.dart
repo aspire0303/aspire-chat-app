@@ -8,6 +8,7 @@ import 'parent_home.dart';
 import 'role_placeholder.dart';
 import 'teacher_home.dart';
 import 'push.dart';
+import 'session_keeper.dart';
 
 // Front door of the app: the ERP sign-in decides which screen opens.
 class RootRouter extends StatefulWidget {
@@ -34,7 +35,12 @@ class _RootRouterState extends State<RootRouter> {
       _s = s;
       _loading = false;
     });
-    if (s != null) PushService.start(onMessage: _pushToast);
+    if (s != null) {
+      PushService.start(onMessage: _pushToast);
+      SessionKeeper.renew().then((r) {
+        if (r == RenewResult.rejected && mounted) setState(() => _s = null);
+      });
+    }
   }
 
   void _pushToast(String title, String body) {
