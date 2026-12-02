@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'admin_home.dart';
 import 'charts.dart' show lighten, darken;
 import 'erp_api.dart';
 
@@ -47,6 +48,9 @@ class RolePlaceholderPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (role == 'ADMIN' || role == 'PRINCIPAL') {
+      return AdminHomePage(role: role, name: name, campusName: campusName, onChat: onChat, onLogout: onLogout);
+    }
     final c = _color;
     return Scaffold(
       body: Container(
