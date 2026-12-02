@@ -280,6 +280,11 @@ class _ParentHomePageState extends State<ParentHomePage> {
   }
 
   Widget _banner() {
+    final bool unpaid = _fees != null && _kids.isNotEmpty && (_sel < 0 ? _owing > 0 : numOf(_feeOf(_kids[_sel]['id'])?['balance']) > 0);
+    return _Blink(active: unpaid, child: _bannerCard());
+  }
+
+  Widget _bannerCard() {
     if (_fees == null || _kids.isEmpty) return const SizedBox.shrink();
     bool unpaid;
     String title;
@@ -590,6 +595,51 @@ class _Menu extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+
+class _Blink extends StatefulWidget {
+  const _Blink({required this.active, required this.child});
+  final bool active;
+  final Widget child;
+  @override
+  State<_Blink> createState() => _BlinkState();
+}
+
+class _BlinkState extends State<_Blink> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 800));
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.active) _c.repeat(reverse: true);
+  }
+
+  @override
+  void didUpdateWidget(covariant _Blink old) {
+    super.didUpdateWidget(old);
+    if (widget.active && !_c.isAnimating) {
+      _c.repeat(reverse: true);
+    } else if (!widget.active && _c.isAnimating) {
+      _c.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.active) return widget.child;
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (context, child) => Opacity(opacity: 0.35 + 0.65 * _c.value, child: child),
+      child: widget.child,
     );
   }
 }
