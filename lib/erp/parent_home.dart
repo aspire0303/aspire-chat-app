@@ -1,24 +1,31 @@
 import 'package:flutter/material.dart';
 
 import 'change_password.dart';
-import 'charts.dart';
+import 'charts.dart' show lighten, darken;
 import 'erp_api.dart';
 import 'parent_attendance.dart';
-import 'parent_diary.dart';
-import 'parent_fees.dart';
-import 'parent_results.dart';
 import 'parent_common.dart';
+import 'parent_complaints.dart';
+import 'parent_diary.dart';
+import 'parent_family_fees.dart';
+import 'parent_fees.dart';
+import 'parent_leave.dart';
 import 'parent_notices.dart';
+import 'parent_results.dart';
+import 'school_api.dart';
 
 const _ink = Color(0xFF0F172A);
 const _muted = Color(0xFF64748B);
 const _green = Color(0xFF16A34A);
+const _red = Color(0xFFDC2626);
 const _blue = Color(0xFF2563EB);
 const _amber = Color(0xFFF59E0B);
 const _purple = Color(0xFF9333EA);
 const _teal = Color(0xFF0F766E);
 const _slate = Color(0xFF64748B);
 const _orange = Color(0xFFEA580C);
+const _dash = '\u2014';
+const _dot = '\u00B7';
 
 int _n(dynamic v) => v is num ? v.round() : (int.tryParse('${v ?? ''}') ?? 0);
 
@@ -35,13 +42,32 @@ class ParentHomePage extends StatefulWidget {
 class _ParentHomePageState extends State<ParentHomePage> {
   Map<String, dynamic>? _data;
   Map<String, dynamic>? _att;
+  Map<String, dynamic>? _fees;
   int _unread = 0;
-  int _sel = 0;
+  int _newComplaints = 0;
+  int _leavePending = 0;
+  int _sel = -1; // -1 = all children
   String? _error;
   bool _loading = true;
 
-  List<Map<String, dynamic>> get _kids =>
-      ((_data?['children'] as List?) ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  List<Map<String, dynamic>> get _kids => asMaps(_data?['children']);
+  List<Map<String, dynamic>> get _feeKids => asMaps(_fees?['children']);
+
+  Map<String, dynamic>? _feeOf(dynamic id) {
+    for (final f in _feeKids) {
+      if ('${f['id']}' == '$id') return f;
+    }
+    return null;
+  }
+
+  int get _owing => _feeKids.where((f) => numOf(f['balance']) > 0).length;
+  num get _totalDue => _feeKids.fold<num>(0, (s, f) => numOf(f['balance']) > 0 ? s + numOf(f['balance']) : s);
+
+  Color? _dotOf(Map<String, dynamic> kid) {
+    final f = _feeOf(kid['id']);
+    if (f == null) return null;
+    return numOf(f['balance']) > 0 ? _red : _green;
+  }
 
   @override
   void initState() {
@@ -63,14 +89,44 @@ class _ParentHomePageState extends State<ParentHomePage> {
       } on ErpException catch (_) {
         unread = 0;
       }
+      Map<String, dynamic>? fees;
+      try {
+        fees = await SchoolApi.feesSummary();
+      } on ErpException catch (_) {
+        fees = null;
+      }
+      var newComplaints = 0;
+      try {
+        final c = await SchoolApi.complaints();
+        newComplaints = _n((c['counts'] as Map?)?['unseen']);
+      } on ErpException catch (_) {
+        newComplaints = 0;
+      }
+      var leavePending = 0;
+      try {
+        final l = await SchoolApi.leave();
+        leavePending = _n(l['pending']);
+      } on ErpException catch (_) {
+        leavePending = 0;
+      }
       if (!mounted) return;
+      final count = asMaps(d['children']).length;
       setState(() {
         _data = d;
+        _fees = fees;
         _unread = unread;
+        _newComplaints = newComplaints;
+        _leavePending = leavePending;
         _loading = false;
-        if (_sel >= _kids.length) _sel = 0;
+        if (count == 0) {
+          _sel = -1;
+        } else if (count == 1) {
+          _sel = 0;
+        } else if (_sel >= count) {
+          _sel = -1;
+        }
       });
-      _loadAtt();
+      if (_sel >= 0) _loadAtt();
     } on ErpException catch (e) {
       if (e.unauthorized) {
         await ErpApi.logout();
@@ -88,11 +144,11 @@ class _ParentHomePageState extends State<ParentHomePage> {
 
   Future<void> _loadAtt() async {
     final kids = _kids;
-    if (kids.isEmpty || _sel >= kids.length) return;
+    if (kids.isEmpty || _sel < 0 || _sel >= kids.length) return;
     final id = '${kids[_sel]['id']}';
     try {
       final a = await ParentApi.attendance(id);
-      if (!mounted || _sel >= _kids.length || '${_kids[_sel]['id']}' != id) return;
+      if (!mounted || _sel < 0 || _sel >= _kids.length || '${_kids[_sel]['id']}' != id) return;
       setState(() => _att = a);
     } on ErpException catch (_) {
       // the attendance card simply stays empty
@@ -104,10 +160,9 @@ class _ParentHomePageState extends State<ParentHomePage> {
       _sel = i;
       _att = null;
     });
-    _loadAtt();
+    if (i >= 0) _loadAtt();
   }
 
-  // ignore: unused_element
   void _soon(String what) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$what is coming soon.')));
   }
@@ -117,35 +172,170 @@ class _ParentHomePageState extends State<ParentHomePage> {
     if (mounted) _load();
   }
 
+  Future<void> _openComplaints() async {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ParentComplaintsPage()));
+    if (mounted) _load();
+  }
+
+  Future<void> _openLeave() async {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ParentLeavePage()));
+    if (mounted) _load();
+  }
+
   void _openAttendance(Map<String, dynamic> k) {
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => ParentAttendancePage(studentId: '${k['id']}', studentName: '${k['name']}')),
     );
   }
 
+  void _openFees() {
+    if (_sel >= 0 && _sel < _kids.length) {
+      final k = _kids[_sel];
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => ParentFeesPage(studentId: '${k['id']}', studentName: '${k['name']}')));
+    } else {
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ParentFamilyFeesPage()));
+    }
+  }
+
+  Future<Map<String, dynamic>?> _chooseChild() {
+    return showModalBottomSheet<Map<String, dynamic>>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 18, 20, 6),
+              child: Text('Which child?', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: _ink)),
+            ),
+            for (final k in _kids)
+              ListTile(
+                leading: Container(width: 10, height: 10, decoration: BoxDecoration(color: _dotOf(k) ?? _slate, shape: BoxShape.circle)),
+                title: Text('${k['name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: Text('${k['className']}'),
+                onTap: () => Navigator.of(ctx).pop(k),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // Attendance, Results and Diary belong to one child: ask which one when "All children" is selected.
+  Future<void> _withChild(void Function(Map<String, dynamic>) go) async {
+    if (_sel >= 0 && _sel < _kids.length) {
+      go(_kids[_sel]);
+      return;
+    }
+    final k = await _chooseChild();
+    if (k != null && mounted) go(k);
+  }
+
+  Widget _chip(String label, bool on, Color? dot, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        margin: const EdgeInsets.only(right: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: on ? Colors.white : Colors.white.withAlpha(40),
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: on ? const [BoxShadow(color: Color(0x33000000), blurRadius: 10, offset: Offset(0, 4))] : null,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (dot != null)
+              Container(
+                width: 8,
+                height: 8,
+                margin: const EdgeInsets.only(right: 7),
+                decoration: BoxDecoration(color: dot, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 1)),
+              ),
+            Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: on ? _orange : Colors.white)),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _chips() {
     final kids = _kids;
     if (kids.length < 2) return const SizedBox.shrink();
+    final dotAll = _fees == null ? null : (_owing > 0 ? _red : _green);
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
         children: [
-          for (var i = 0; i < kids.length; i++)
-            GestureDetector(
-              onTap: () => _pick(i),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                margin: const EdgeInsets.only(right: 8),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                decoration: BoxDecoration(
-                  color: _sel == i ? Colors.white : Colors.white.withAlpha(40),
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: _sel == i ? const [BoxShadow(color: Color(0x33000000), blurRadius: 10, offset: Offset(0, 4))] : null,
-                ),
-                child: Text('${kids[i]['name']}', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: _sel == i ? _orange : Colors.white)),
-              ),
-            ),
+          _chip('All children', _sel < 0, dotAll, () => _pick(-1)),
+          for (var i = 0; i < kids.length; i++) _chip('${kids[i]['name']}', _sel == i, _dotOf(kids[i]), () => _pick(i)),
         ],
+      ),
+    );
+  }
+
+  Widget _banner() {
+    if (_fees == null || _kids.isEmpty) return const SizedBox.shrink();
+    bool unpaid;
+    String title;
+    String amount;
+    String sub;
+    if (_sel < 0) {
+      unpaid = _owing > 0;
+      title = unpaid ? 'Family fees unpaid' : 'Fee paid';
+      amount = unpaid ? rs(_totalDue) : 'All clear';
+      sub = unpaid ? '$_owing of ${_feeKids.length} ${_owing == 1 ? 'child owes' : 'children owe'}' : 'All children are paid';
+    } else {
+      final kid = _kids[_sel];
+      final bal = numOf(_feeOf(kid['id'])?['balance']);
+      unpaid = bal > 0;
+      title = unpaid ? 'Fee unpaid' : 'Fee paid';
+      amount = unpaid ? rs(bal) : 'No dues';
+      sub = '${kid['name']}';
+    }
+    final c = unpaid ? _red : _green;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      child: GestureDetector(
+        onTap: _openFees,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [lighten(c, 0.12), c, darken(c, 0.15)]),
+            boxShadow: [BoxShadow(color: c.withAlpha(90), blurRadius: 14, offset: const Offset(0, 7))],
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(color: Colors.white.withAlpha(50), borderRadius: BorderRadius.circular(12)),
+                child: Icon(unpaid ? Icons.error_outline_rounded : Icons.check_circle_outline_rounded, color: Colors.white, size: 22),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: TextStyle(color: Colors.white.withAlpha(235), fontSize: 12, fontWeight: FontWeight.w700)),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(amount, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+                    ),
+                    Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white.withAlpha(215), fontSize: 11)),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right_rounded, color: Colors.white),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -173,39 +363,55 @@ class _ParentHomePageState extends State<ParentHomePage> {
     if (kids.isEmpty) {
       return [const _Card(title: 'No children linked', child: Text('No active student is linked to this account. Please contact the school.', style: TextStyle(color: _muted)))];
     }
-    final k = kids[_sel];
+    final kid = (_sel >= 0 && _sel < kids.length) ? kids[_sel] : null;
     final ov = (_att?['overall'] as Map?) ?? {};
     final ms = (_att?['monthSummary'] as Map?) ?? {};
     final pct = ov['percentPresent'];
+    final haveFees = _fees != null;
+    final cards = kid == null
+        ? <Widget>[
+            _Stat('Children', '${kids.length}', Icons.groups_rounded, _blue, sub: 'linked'),
+            _Stat('Fees due', haveFees ? rs(_totalDue) : _dash, Icons.payments_rounded, _amber, sub: 'family total'),
+            _Stat('Children unpaid', haveFees ? '$_owing' : _dash, Icons.warning_amber_rounded, _purple, sub: 'with dues'),
+            _Stat('Notices', '$_unread', Icons.notifications_rounded, _orange, sub: 'unread'),
+          ]
+        : <Widget>[
+            _Stat('Class', '${kid['className']}', Icons.class_rounded, _blue, sub: '${kid['name']}'),
+            _Stat('Attendance', pct == null ? _dash : '$pct%', Icons.fact_check_rounded, _green, sub: 'overall'),
+            _Stat('This month', 'P ${_n(ms['present'])} $_dot A ${_n(ms['absent'])}', Icons.calendar_month_rounded, _purple, sub: 'present $_dot absent'),
+            _Stat('Notices', '$_unread', Icons.notifications_rounded, _orange, sub: 'unread'),
+          ];
+    final teacher = kid == null ? '' : '${kid['classTeacher'] ?? ''}';
+    final menuSub = kid == null ? 'For all children' : (teacher.isEmpty ? 'For ${kid['name']}' : 'For ${kid['name']} - Teacher: $teacher');
     return [
+      _banner(),
       Padding(
-        padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
         child: LayoutBuilder(
           builder: (context, box) {
-            final w = (box.maxWidth - 12) / 2;
-            final cards = <Widget>[
-              _Stat('Class', '${k['className']}', Icons.class_rounded, _blue, sub: '${k['name']}'),
-              _Stat('Attendance', pct == null ? '—' : '$pct%', Icons.fact_check_rounded, _green, sub: 'overall'),
-              _Stat('This month', 'P ${_n(ms['present'])} · A ${_n(ms['absent'])}', Icons.calendar_month_rounded, _purple, sub: 'present · absent'),
-              _Stat('Notices', '$_unread', Icons.notifications_rounded, _orange, sub: 'unread'),
-            ];
-            return Wrap(spacing: 12, runSpacing: 12, children: [for (final c in cards) SizedBox(width: w, child: c)]);
+            final w = (box.maxWidth - 10) / 2;
+            return Wrap(spacing: 10, runSpacing: 10, children: [for (final c in cards) SizedBox(width: w, child: c)]);
           },
         ),
       ),
       _Card(
         title: 'Menu',
-        subtitle: ('${k['classTeacher'] ?? ''}'.isEmpty ? 'For ${k['name']}' : 'For ${k['name']} - Teacher: ${k['classTeacher']}'),
+        subtitle: menuSub,
         child: LayoutBuilder(
           builder: (context, box) {
             final w = (box.maxWidth - 12) / 2;
             final items = <Widget>[
-              _Menu('Attendance', 'Calendar and counts', Icons.fact_check_rounded, _green, onTap: () => _openAttendance(k)),
+              _Menu('Attendance', 'Calendar and counts', Icons.fact_check_rounded, _green, onTap: () => _withChild(_openAttendance)),
               _Menu('Notices', _unread > 0 ? '$_unread unread' : 'From the school', Icons.notifications_rounded, _blue, badge: _unread, onTap: _openNotices),
-              _Menu('Fees', 'Balance and payments', Icons.payments_rounded, _amber, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ParentFeesPage(studentId: '${k['id']}', studentName: '${k['name']}')))),
-              _Menu('Results', 'Published exams', Icons.workspace_premium_rounded, _purple, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ParentResultsPage(studentId: '${k['id']}', studentName: '${k['name']}')))),
+              _Menu('Fees', kid == null ? 'All children' : 'Balance and payments', Icons.payments_rounded, _amber, onTap: _openFees),
+              _Menu('Results', 'Published exams', Icons.workspace_premium_rounded, _purple,
+                  onTap: () => _withChild((k) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ParentResultsPage(studentId: '${k['id']}', studentName: '${k['name']}'))))),
               _Menu('Chat', 'Message the school', Icons.forum_rounded, _teal, onTap: widget.onChat),
-              _Menu('Diary', 'Homework and classwork', Icons.menu_book_rounded, _slate, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ParentDiaryPage(studentId: '${k['id']}', studentName: '${k['name']}')))),
+              _Menu('Diary', 'Homework and classwork', Icons.menu_book_rounded, _slate,
+                  onTap: () => _withChild((k) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ParentDiaryPage(studentId: '${k['id']}', studentName: '${k['name']}'))))),
+              _Menu('Complaints', _newComplaints > 0 ? '$_newComplaints new from school' : 'Send or view', Icons.report_problem_rounded, _orange, badge: _newComplaints, onTap: _openComplaints),
+              _Menu('Leave', _leavePending > 0 ? '$_leavePending pending' : 'Apply for leave', Icons.event_busy_rounded, _teal, onTap: _openLeave),
+              _Menu('Academics', 'Coming soon', Icons.school_rounded, _slate, tag: 'Soon', onTap: () => _soon('Academics')),
             ];
             return Wrap(spacing: 12, runSpacing: 12, children: [for (final c in items) SizedBox(width: w, child: c)]);
           },
@@ -251,6 +457,7 @@ class _ParentHomePageState extends State<ParentHomePage> {
   }
 }
 
+// Compact info card: icon beside the figures, so it takes much less height than before.
 class _Stat extends StatelessWidget {
   const _Stat(this.label, this.value, this.icon, this.color, {this.sub});
   final String label;
@@ -262,40 +469,37 @@ class _Stat extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(16),
         gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [lighten(color, 0.22), color, darken(color, 0.22)]),
-        boxShadow: [BoxShadow(color: color.withAlpha(110), blurRadius: 18, offset: const Offset(0, 10))],
+        boxShadow: [BoxShadow(color: color.withAlpha(90), blurRadius: 12, offset: const Offset(0, 6))],
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(22),
-        child: Stack(
-          children: [
-            Positioned(right: -18, top: -18, child: Container(width: 84, height: 84, decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withAlpha(36)))),
-            Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(color: Colors.white.withAlpha(50), borderRadius: BorderRadius.circular(12)),
-                    child: Icon(icon, color: Colors.white, size: 20),
-                  ),
-                  const SizedBox(height: 12),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(value, style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800)),
-                  ),
-                  Text(label, style: TextStyle(color: Colors.white.withAlpha(230), fontSize: 12, fontWeight: FontWeight.w600)),
-                  if (sub != null && sub!.isNotEmpty)
-                    Text(sub!, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white.withAlpha(190), fontSize: 10)),
-                ],
-              ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(7),
+            decoration: BoxDecoration(color: Colors.white.withAlpha(50), borderRadius: BorderRadius.circular(10)),
+            child: Icon(icon, color: Colors.white, size: 18),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(value, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
+                ),
+                Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white.withAlpha(230), fontSize: 11.5, fontWeight: FontWeight.w600)),
+                if (sub != null && sub!.isNotEmpty)
+                  Text(sub!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white.withAlpha(190), fontSize: 9.5)),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -334,16 +538,18 @@ class _Card extends StatelessWidget {
 }
 
 class _Menu extends StatelessWidget {
-  const _Menu(this.label, this.sub, this.icon, this.color, {required this.onTap, this.badge = 0});
+  const _Menu(this.label, this.sub, this.icon, this.color, {required this.onTap, this.badge = 0, this.tag});
   final String label;
   final String sub;
   final IconData icon;
   final Color color;
   final VoidCallback onTap;
   final int badge;
+  final String? tag;
 
   @override
   Widget build(BuildContext context) {
+    final pill = tag ?? (badge > 0 ? '$badge' : null);
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -366,11 +572,11 @@ class _Menu extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Icon(icon, color: Colors.white, size: 26),
-                        if (badge > 0)
+                        if (pill != null)
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                             decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
-                            child: Text('$badge', style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 11)),
+                            child: Text(pill, style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 11)),
                           ),
                       ],
                     ),
