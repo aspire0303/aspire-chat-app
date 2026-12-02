@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'charts.dart';
 import 'erp_api.dart';
+import 'staff_inbox.dart';
 
 const _ink = Color(0xFF0F172A);
 const _muted = Color(0xFF64748B);
@@ -110,6 +111,7 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
   bool _loading = true;
   int _sel = -1;
   String _owner = 'Owner';
+  int _tick = 0;
 
   List<Map<String, dynamic>> get _campuses =>
       ((_data?['campuses'] as List?) ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
@@ -133,6 +135,7 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
         _data = d;
         _loading = false;
         if (n != null) _owner = n;
+        _tick++;
         if (_sel >= _campuses.length) _sel = -1;
       });
     } on ErpException catch (e) {
@@ -321,6 +324,23 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
               _StatCard('Bad debt', _money(a.badDebt), Icons.warning_amber_rounded, const Color(0xFFBE123C), sub: 'from old students'),
             ];
             return Wrap(spacing: 12, runSpacing: 12, children: [for (final c in cards) SizedBox(width: w, child: c)]);
+          },
+        ),
+      ),
+      _Section(
+        title: 'Complaints and leave',
+        subtitle: 'Parent complaints and student leave requests',
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final w = (box.maxWidth - 12) / 2;
+            return Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                SizedBox(width: w, child: StaffInboxTile(key: ValueKey('oc$_tick'), kind: 'complaints')),
+                SizedBox(width: w, child: StaffInboxTile(key: ValueKey('ol$_tick'), kind: 'leave')),
+              ],
+            );
           },
         ),
       ),
