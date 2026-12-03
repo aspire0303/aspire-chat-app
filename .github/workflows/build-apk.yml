@@ -97,6 +97,11 @@ jobs:
           if [ -z "$SIGN_KEYSTORE_PATH" ]; then echo "Signing key missing."; exit 1; fi
           python3 ci/apply_signing.py
 
+      - name: Apply the app logo
+        run: |
+          flutter pub get
+          dart run flutter_launcher_icons
+
       - run: flutter pub get
 
       - run: flutter build apk --release

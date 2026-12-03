@@ -577,12 +577,11 @@ class _Menu extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Icon(icon, color: Colors.white, size: 26),
-                        if (pill != null)
-                          Container(
+                        if (pill != null) _Blink(active: badge > 0, child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                             decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
                             child: Text(pill, style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 11)),
-                          ),
+                          )),
                       ],
                     ),
                     const SizedBox(height: 12),
