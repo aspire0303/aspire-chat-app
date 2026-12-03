@@ -61,6 +61,8 @@ class _RootRouterState extends State<RootRouter> {
     if (s == null) return ErpLoginPage(onSignedIn: _load);
     switch (s.role) {
       case 'OWNER':
+      case 'ADMIN':
+      case 'PRINCIPAL':
         return OwnerDashboardPage(onBack: _openChat, onLogout: _signedOut);
       case 'PARENT':
         return ParentHomePage(name: s.name, onChat: _openChat, onLogout: _signedOut);

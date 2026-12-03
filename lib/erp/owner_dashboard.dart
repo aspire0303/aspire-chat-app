@@ -111,6 +111,7 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
   bool _loading = true;
   int _sel = -1;
   String _owner = 'Owner';
+  String _title = 'Owner Dashboard';
   int _tick = 0;
 
   List<Map<String, dynamic>> get _campuses =>
@@ -130,11 +131,13 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
     try {
       final d = await ErpApi.ownerDashboard();
       final n = await ErpApi.savedName();
+      final ses = await ErpApi.session();
       if (!mounted) return;
       setState(() {
         _data = d;
         _loading = false;
         if (n != null) _owner = n;
+        if (ses != null && ses.role != 'OWNER') _title = ses.role == 'PRINCIPAL' ? 'Principal Dashboard' : 'Admin Dashboard';
         _tick++;
         if (_sel >= _campuses.length) _sel = -1;
       });
@@ -197,7 +200,7 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Owner Dashboard', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800)),
+                    Text(_title, style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800)),
                     Text('$_owner  ·  ${_data?['today'] ?? ''}', style: TextStyle(color: Colors.white.withAlpha(215), fontSize: 12)),
                   ],
                 ),
