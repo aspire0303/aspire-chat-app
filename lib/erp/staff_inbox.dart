@@ -373,7 +373,7 @@ class _StaffComplaintsPageState extends State<StaffComplaintsPage> {
             if (about.isNotEmpty) Text('About $about', style: const TextStyle(color: _muted, fontSize: 12)),
             const SizedBox(height: 2),
             Text('${c['category']} $_dot ${shortDate(c['createdAt'])}', style: const TextStyle(color: _muted, fontSize: 11.5)),
-            if (out) Padding(padding: const EdgeInsets.only(top: 6), child: _seenSign(c)),
+            if (st == 'resolved') Padding(padding: const EdgeInsets.only(top: 4), child: Text('Resolved by ${c['resolvedBy']} $_dot ${shortTime(c['resolvedAt'])}', style: const TextStyle(color: _green, fontSize: 11.5, fontWeight: FontWeight.w700))),if (out) Padding(padding: const EdgeInsets.only(top: 6), child: _seenSign(c)),
           ],
         ),
       ),
