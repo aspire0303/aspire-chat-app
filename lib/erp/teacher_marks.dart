@@ -409,6 +409,9 @@ class _MarksEntryPageState extends State<_MarksEntryPage> {
   final Map<String, TextEditingController> _ctl = {};
   final Map<String, bool> _abs = {};
   final TextEditingController _total = TextEditingController();
+  DateTime? _date;
+  DateTime _today = DateTime.now();
+  bool _dateTouched = false;
   bool _locked = false;
   bool _totalFixed = false;
   bool _loading = true;
@@ -450,12 +453,25 @@ class _MarksEntryPageState extends State<_MarksEntryPage> {
         }
         _abs[id] = r['absent'] == true;
       }
+      final tp = DateTime.tryParse('${d['today'] ?? ''}');
+      final t0 = tp ?? DateTime.now();
+      final todayD = DateTime(t0.year, t0.month, t0.day);
+      DateTime? savedD;
+      if (d['saved'] == true) {
+        final sd = DateTime.tryParse('${d['date'] ?? ''}');
+        if (sd != null) {
+          final x = DateTime(sd.year, sd.month, sd.day);
+          if (!x.isAfter(todayD)) savedD = x;
+        }
+      }
       final total = d['total'];
       if (!mounted) return;
       setState(() {
         _rows = rows;
         _locked = d['locked'] == true;
         _totalFixed = total is num;
+        _today = todayD;
+        if (!_dateTouched) _date = savedD ?? todayD;
         if (total is num) _total.text = _num(total.toDouble());
         _loading = false;
       });
@@ -502,6 +518,7 @@ class _MarksEntryPageState extends State<_MarksEntryPage> {
     setState(() => _saving = true);
     try {
       final d = await ErpApi.saveMarks(
+        date: _date == null ? null : _ymd(_date!),
         examId: widget.examId,
         className: widget.className,
         subject: widget.subject,
@@ -528,6 +545,29 @@ class _MarksEntryPageState extends State<_MarksEntryPage> {
       if (!mounted) return;
       setState(() => _saving = false);
       _snack(e.message);
+    }
+  }
+
+  String _ymd(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  String _dmy(DateTime d) => '${d.day.toString().padLeft(2, '0')}-${d.month.toString().padLeft(2, '0')}-${d.year}';
+
+  Future<void> _pickDate() async {
+    final cur = _date ?? _today;
+    final yearAgo = DateTime(_today.year - 1, _today.month, _today.day);
+    final first = cur.isBefore(yearAgo) ? cur : yearAgo;
+    final p = await showDatePicker(
+      context: context,
+      initialDate: cur.isAfter(_today) ? _today : cur,
+      firstDate: first,
+      lastDate: _today,
+      helpText: 'Date of this test',
+    );
+    if (p != null && mounted) {
+      setState(() {
+        _date = p;
+        _dateTouched = true;
+      });
     }
   }
 
@@ -708,6 +748,24 @@ class _MarksEntryPageState extends State<_MarksEntryPage> {
                   padding: EdgeInsets.fromLTRB(20, 6, 20, 0),
                   child: Text('Total marks come from the date sheet. An admin can change them there.', style: TextStyle(fontSize: 11, color: _muted)),
                 ),
+              _card(
+                child: InkWell(
+                  onTap: _locked ? null : _pickDate,
+                  child: Row(
+                    children: [
+                      const Icon(Icons.event_rounded, color: _blue),
+                      const SizedBox(width: 10),
+                      const Expanded(child: Text('Test date', style: TextStyle(fontWeight: FontWeight.w800, color: _ink))),
+                      Text(_date == null ? '-' : _dmy(_date!), style: const TextStyle(fontWeight: FontWeight.w800, color: _blue)),
+                      if (!_locked) const Icon(Icons.arrow_drop_down_rounded, color: _blue),
+                    ],
+                  ),
+                ),
+              ),
+              const Padding(
+                padding: EdgeInsets.fromLTRB(20, 6, 20, 0),
+                child: Text('Defaults to today. Pick an earlier date to add or edit a missed test. Future dates are not allowed.', style: TextStyle(fontSize: 11, color: _muted)),
+              ),
               for (final r in _rows) _row(r),
             ],
             const SizedBox(height: 28),

@@ -4,6 +4,7 @@ import 'change_password.dart';
 import 'charts.dart' show lighten, darken;
 import 'erp_api.dart';
 import 'school_api.dart';
+import 'owner_dashboard.dart' show OwnerDashboardPage;
 import 'staff_inbox.dart';
 
 const _ink = Color(0xFF0F172A);
@@ -77,6 +78,18 @@ class _AdminHomePageState extends State<AdminHomePage> {
         });
       }
     }
+  }
+
+    void _openCampusData() {
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (ctx) => OwnerDashboardPage(
+        onBack: widget.onChat,
+        onLogout: () {
+          Navigator.of(ctx).popUntil((r) => r.isFirst);
+          widget.onLogout();
+        },
+      ),
+    ));
   }
 
   Widget _header(BuildContext context) {
@@ -173,6 +186,7 @@ class _AdminHomePageState extends State<AdminHomePage> {
                         final items = <Widget>[
                           StaffInboxTile(key: ValueKey('c$_tick'), kind: 'complaints'),
                           StaffInboxTile(key: ValueKey('l$_tick'), kind: 'leave'),
+                          _Menu('Campus data', 'Students, staff, fees, attendance', Icons.insights_rounded, _purple, onTap: _openCampusData),
                           _Menu('Chat', 'Message parents', Icons.forum_rounded, _blue, onTap: widget.onChat),
                         ];
                         return Wrap(spacing: 12, runSpacing: 12, children: [for (final c in items) SizedBox(width: w, child: c)]);

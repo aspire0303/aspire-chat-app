@@ -233,13 +233,14 @@ static Future<Map<String, dynamic>> getJson(String path) async {
       '/api/mobile/teacher/marks?examId=${Uri.encodeQueryComponent(examId)}&cls=${Uri.encodeQueryComponent(cls)}&subject=${Uri.encodeQueryComponent(subject)}');
 
   static Future<Map<String, dynamic>> saveMarks({
+    String? date,
     required String examId,
     required String className,
     required String subject,
     required double total,
     required List<Map<String, dynamic>> rows,
   }) =>
-      postJson('/api/mobile/teacher/marks', {'examId': examId, 'className': className, 'subject': subject, 'total': total, 'rows': rows});
+      postJson('/api/mobile/teacher/marks', {'examId': examId, 'className': className, 'subject': subject, 'total': total, 'rows': rows, if (date != null && date.isNotEmpty) 'date': date});
 
   static Future<Map<String, dynamic>> ownerDashboard() => getJson('/api/mobile/owner/dashboard');
   static Future<Map<String, dynamic>> teacherHome() => getJson('/api/mobile/teacher/home');
