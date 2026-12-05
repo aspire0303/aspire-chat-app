@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'charts.dart';
 import 'erp_api.dart';
 import 'staff_inbox.dart';
+import 'admin_fees.dart' show AdminFeesPage;
 
 const _ink = Color(0xFF0F172A);
 const _muted = Color(0xFF64748B);
@@ -331,6 +332,36 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
         ),
       ),
       _Section(
+          title: 'Manage',
+          subtitle: 'Fees and daily work',
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final w = (box.maxWidth - 12) / 2;
+              return Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                children: [
+                  SizedBox(
+                    width: w,
+                    child: _ManageTile('Fee collection', 'Collect, receipts, reports', Icons.payments_rounded, _green, () {
+                      var cid = '';
+                      if (single) {
+                        cid = '${cs[_sel]['id'] ?? ''}';
+                      } else if (cs.length == 1) {
+                        cid = '${cs[0]['id'] ?? ''}';
+                      } else if (cs.length > 1) {
+                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Choose a campus at the top first.')));
+                        return;
+                      }
+                      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => AdminFeesPage(campusId: cid)));
+                    }),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+        _Section(
         title: 'Complaints and leave',
         subtitle: 'Parent complaints and student leave requests',
         child: LayoutBuilder(
@@ -778,6 +809,38 @@ class _OwnerLoginPageState extends State<OwnerLoginPage> {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+class _ManageTile extends StatelessWidget {
+  const _ManageTile(this.label, this.sub, this.icon, this.color, this.onTap);
+  final String label;
+  final String sub;
+  final IconData icon;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [color.withAlpha(215), color]),
+          boxShadow: [BoxShadow(color: color.withAlpha(110), blurRadius: 16, offset: const Offset(0, 9))],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, color: Colors.white, size: 26),
+            const SizedBox(height: 12),
+            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800)),
+            Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white.withAlpha(215), fontSize: 11)),
+          ],
         ),
       ),
     );

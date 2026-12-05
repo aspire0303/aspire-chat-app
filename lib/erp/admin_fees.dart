@@ -6,6 +6,11 @@ import 'package:flutter/services.dart';
 
 import 'erp_api.dart';
 
+String _campus = '';
+String _withCampus(String path) => _campus.isEmpty ? path : path + (path.contains('?') ? '&' : '?') + 'campus=' + Uri.encodeQueryComponent(_campus);
+Future<Map<String, dynamic>> _get(String path) => ErpApi.getJson(_withCampus(path));
+Future<Map<String, dynamic>> _post(String path, Map<String, dynamic> body) => ErpApi.postJson(_withCampus(path), body);
+
 const _ink = Color(0xFF0F172A);
 const _muted = Color(0xFF64748B);
 const _red = Color(0xFFDC2626);
@@ -83,7 +88,7 @@ Future<void> _showReceipt(BuildContext context, Map<String, dynamic> receipt) {
 
 Future<void> _openReceipt(BuildContext context, String receiptNo) async {
   try {
-    final d = await ErpApi.getJson('/api/mobile/admin/fees?op=receipt&receiptNo=' + Uri.encodeQueryComponent(receiptNo));
+    final d = await _get('/api/mobile/admin/fees?op=receipt&receiptNo=' + Uri.encodeQueryComponent(receiptNo));
     if (!context.mounted) return;
     await _showReceipt(context, _map(d['receipt']));
   } catch (e) {
@@ -92,10 +97,12 @@ Future<void> _openReceipt(BuildContext context, String receiptNo) async {
 }
 
 class AdminFeesPage extends StatelessWidget {
-  const AdminFeesPage({super.key});
+  const AdminFeesPage({super.key, this.campusId = ''});
+  final String campusId;
 
   @override
   Widget build(BuildContext context) {
+    _campus = campusId;
     return DefaultTabController(
       length: 2,
       child: Scaffold(
@@ -159,7 +166,7 @@ class _CollectTabState extends State<_CollectTab> {
       _error = null;
     });
     try {
-      final d = await ErpApi.getJson('/api/mobile/admin/fees?op=search&q=' + Uri.encodeQueryComponent(t));
+      final d = await _get('/api/mobile/admin/fees?op=search&q=' + Uri.encodeQueryComponent(t));
       if (!mounted || _ctl.text.trim() != t) return;
       setState(() {
         _families = _maps(d['families']);
@@ -318,7 +325,7 @@ class _FamilyPageState extends State<_FamilyPage> {
   Future<void> _refreshBalances() async {
     try {
       final ids = _students.map((s) => _s(s['id'])).join(',');
-      final d = await ErpApi.getJson('/api/mobile/admin/fees?op=balances&ids=' + Uri.encodeQueryComponent(ids));
+      final d = await _get('/api/mobile/admin/fees?op=balances&ids=' + Uri.encodeQueryComponent(ids));
       if (!mounted) return;
       setState(() {
         for (final r in _maps(d['students'])) {
@@ -385,7 +392,7 @@ class _FamilyPageState extends State<_FamilyPage> {
     setState(() => _busy = true);
     _reqId ??= _newId();
     try {
-      final d = await ErpApi.postJson('/api/mobile/admin/fees', {
+      final d = await _post('/api/mobile/admin/fees', {
         'op': 'pay',
         'requestId': _reqId,
         'items': items,
@@ -523,7 +530,7 @@ class _LedgerPageState extends State<_LedgerPage> {
       _error = null;
     });
     try {
-      final d = await ErpApi.getJson('/api/mobile/admin/fees?op=student&id=' + Uri.encodeQueryComponent(widget.studentId));
+      final d = await _get('/api/mobile/admin/fees?op=student&id=' + Uri.encodeQueryComponent(widget.studentId));
       if (!mounted) return;
       setState(() {
         _d = d;
@@ -567,7 +574,7 @@ class _LedgerPageState extends State<_LedgerPage> {
       return;
     }
     try {
-      await ErpApi.postJson('/api/mobile/admin/fees', {'op': 'cancel', 'id': _s(p['id']), 'reason': text});
+      await _post('/api/mobile/admin/fees', {'op': 'cancel', 'id': _s(p['id']), 'reason': text});
       _changed = true;
       await _load();
     } catch (e) {
@@ -679,7 +686,7 @@ class _ReportsTabState extends State<_ReportsTab> {
       final path = _mode == 'daily'
           ? '/api/mobile/admin/fees?op=report&from=' + _ymd(_day) + '&to=' + _ymd(_day)
           : '/api/mobile/admin/fees?op=defaulters&class=' + Uri.encodeQueryComponent(_cls);
-      final d = await ErpApi.getJson(path);
+      final d = await _get(path);
       if (!mounted) return;
       setState(() {
         _d = d;
