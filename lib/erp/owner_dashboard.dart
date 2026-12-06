@@ -5,6 +5,8 @@ import 'erp_api.dart';
 import 'staff_inbox.dart';
 import 'admin_fees.dart' show AdminFeesPage;
 import 'admin_students.dart' show AdminStudentsPage;
+import 'admin_attendance.dart' show AdminAttendancePage;
+import '../widgets/live_refresh.dart';
 
 const _ink = Color(0xFF0F172A);
 const _muted = Color(0xFF64748B);
@@ -115,6 +117,7 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
   String _owner = 'Owner';
   String _title = 'Owner Dashboard';
   int _tick = 0;
+  late final LiveRefresh _live;
 
   List<Map<String, dynamic>> get _campuses =>
       ((_data?['campuses'] as List?) ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
@@ -123,6 +126,17 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
   void initState() {
     super.initState();
     _load();
+    _live = LiveRefresh(() async {
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+      await _load();
+    });
+    _live.start();
+  }
+
+  @override
+  void dispose() {
+    _live.stop();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -372,6 +386,7 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
                       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => AdminStudentsPage(campusId: cid)));
                     }),
                   ),
+                  SizedBox(width: w, child: _ManageTile('Attendance', 'Mark and edit', Icons.fact_check_rounded, _green, () { Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AdminAttendancePage())); })),
                 ],
               );
             },
