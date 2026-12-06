@@ -7,6 +7,7 @@ import 'school_api.dart';
 import 'owner_dashboard.dart' show OwnerDashboardPage;
 import 'staff_inbox.dart';
 import 'admin_fees.dart' show AdminFeesPage;
+import 'admin_students.dart' show AdminStudentsPage;
 
 const _ink = Color(0xFF0F172A);
 const _muted = Color(0xFF64748B);
@@ -189,6 +190,7 @@ class _AdminHomePageState extends State<AdminHomePage> {
                           StaffInboxTile(key: ValueKey('l$_tick'), kind: 'leave'),
                           _Menu('Campus data', 'Students, staff, fees, attendance', Icons.insights_rounded, _purple, onTap: _openCampusData),
                             _Menu('Fee collection', 'Collect, receipts, reports', Icons.payments_rounded, _green, onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AdminFeesPage()))),
+                          _Menu('Students', 'Search, profile, fees', Icons.school_rounded, _blue, onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AdminStudentsPage()))),
                           _Menu('Chat', 'Message parents', Icons.forum_rounded, _blue, onTap: widget.onChat),
                         ];
                         return Wrap(spacing: 12, runSpacing: 12, children: [for (final c in items) SizedBox(width: w, child: c)]);

@@ -4,6 +4,7 @@ import 'charts.dart';
 import 'erp_api.dart';
 import 'staff_inbox.dart';
 import 'admin_fees.dart' show AdminFeesPage;
+import 'admin_students.dart' show AdminStudentsPage;
 
 const _ink = Color(0xFF0F172A);
 const _muted = Color(0xFF64748B);
@@ -354,6 +355,21 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
                         return;
                       }
                       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => AdminFeesPage(campusId: cid)));
+                    }),
+                  ),
+                  SizedBox(
+                    width: w,
+                    child: _ManageTile('Students', 'Search, profile, fees', Icons.school_rounded, _blue, () {
+                      var cid = '';
+                      if (single) {
+                        cid = '${cs[_sel]['id'] ?? ''}';
+                      } else if (cs.length == 1) {
+                        cid = '${cs[0]['id'] ?? ''}';
+                      } else if (cs.length > 1) {
+                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Choose a campus at the top first.')));
+                        return;
+                      }
+                      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => AdminStudentsPage(campusId: cid)));
                     }),
                   ),
                 ],
