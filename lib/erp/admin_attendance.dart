@@ -10,6 +10,7 @@ const Color _blue = Color(0xFF1D4ED8);
 const Color _ink = Color(0xFF0F172A);
 const Color _muted = Color(0xFF64748B);
 const Color _bg = Color(0xFFFFF4EB);
+const Color _accent = Color(0xFF7C3AED);
 
 String _err(Object e) => e is ErpException ? e.message : '$e';
 
@@ -446,7 +447,7 @@ class _AdminAttendancePageState extends State<AdminAttendancePage> with WidgetsB
     return Scaffold(
       backgroundColor: _bg,
       appBar: AppBar(
-        backgroundColor: _green,
+        backgroundColor: _accent,
         foregroundColor: Colors.white,
         title: const Text('Attendance', style: TextStyle(fontWeight: FontWeight.w800)),
         actions: [IconButton(tooltip: 'Refresh', onPressed: _refreshTap, icon: const Icon(Icons.refresh_rounded))],

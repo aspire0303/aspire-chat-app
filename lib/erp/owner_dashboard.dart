@@ -386,7 +386,7 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
                       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => AdminStudentsPage(campusId: cid)));
                     }),
                   ),
-                  SizedBox(width: w, child: _ManageTile('Attendance', 'Mark and edit', Icons.fact_check_rounded, _green, () { Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AdminAttendancePage())); })),
+                  SizedBox(width: w, child: _ManageTile('Attendance', 'Mark and edit', Icons.fact_check_rounded, _purple, () { Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AdminAttendancePage())); })),
                 ],
               );
             },
