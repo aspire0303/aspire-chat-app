@@ -8,6 +8,7 @@ import 'teacher_marks.dart';
 import 'teacher_evaluation.dart';
 import 'teacher_results.dart';
 import 'teacher_tools.dart' show TeacherDiaryPage;
+import 'academics.dart';
 import 'staff_inbox.dart';
 
 const _ink = Color(0xFF0F172A);
@@ -311,6 +312,7 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
               _Menu('Results', 'Class results', Icons.workspace_premium_rounded, _amber, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TeacherResultsPage()))),
               _Menu('Parent Chat', 'Message parents', Icons.forum_rounded, _teal, onTap: widget.onChat),
               _Menu('Diary', 'Homework and classwork', Icons.menu_book_rounded, _slate, onTap: _openDiary),
+        _Menu('Academics', 'Homework, syllabus and notes', Icons.school_rounded, _slate, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AcademicsPage()))),
               const StaffInboxTile(kind: 'complaints'),
               const StaffInboxTile(kind: 'leave'),
             ];

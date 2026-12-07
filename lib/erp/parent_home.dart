@@ -7,6 +7,7 @@ import 'parent_attendance.dart';
 import 'parent_common.dart';
 import 'parent_complaints.dart';
 import 'parent_diary.dart';
+import 'academics.dart';
 import 'parent_family_fees.dart';
 import 'parent_fees.dart';
 import 'parent_leave.dart';
@@ -413,8 +414,8 @@ class _ParentHomePageState extends State<ParentHomePage> {
               _Menu('Results', 'Published exams', Icons.workspace_premium_rounded, _purple,
                   onTap: () => _withChild((k) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ParentResultsPage(studentId: '${k['id']}', studentName: '${k['name']}'))))),
               _Menu('Chat', 'Message the school', Icons.forum_rounded, _teal, onTap: widget.onChat),
-              _Menu('Diary', 'Homework and classwork', Icons.menu_book_rounded, _slate,
-                  onTap: () => _withChild((k) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ParentDiaryPage(studentId: '${k['id']}', studentName: '${k['name']}'))))),
+              _Menu('Academics', 'Homework, syllabus and notes', Icons.school_rounded, _slate,
+                  onTap: () => _withChild((k) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AcademicsPage(studentId: '${k['id']}', studentName: '${k['name']}'))))),
               _Menu('Complaints', _newComplaints > 0 ? '$_newComplaints new from school' : 'Send or view', Icons.report_problem_rounded, _orange, badge: _newComplaints, onTap: _openComplaints),
               _Menu('Leave', _leavePending > 0 ? '$_leavePending pending' : 'Apply for leave', Icons.event_busy_rounded, _teal, onTap: _openLeave),
               _Menu('Academics', 'Coming soon', Icons.school_rounded, _slate, tag: 'Soon', onTap: () => _soon('Academics')),

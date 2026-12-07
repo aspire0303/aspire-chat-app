@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'erp_api.dart';
 
@@ -383,10 +384,21 @@ class _ProfilePageState extends State<_ProfilePage> {
       );
 
   Widget _kv(String k, String v) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
           SizedBox(width: 110, child: Text(k, style: const TextStyle(color: _muted, fontSize: 12.5))),
           Expanded(child: Text(v.isEmpty ? '-' : v, style: const TextStyle(color: _ink, fontWeight: FontWeight.w600, fontSize: 13.5))),
+          if (v.isNotEmpty)
+            IconButton(
+              tooltip: 'Copy',
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(Icons.copy_rounded, size: 18, color: _muted),
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: v));
+                if (!mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Copied: ' + k), duration: const Duration(seconds: 1)));
+              },
+            ),
         ]),
       );
 
@@ -397,7 +409,7 @@ class _ProfilePageState extends State<_ProfilePage> {
     final state = _s(_d['state']);
     final balance = _num(fees['balance']);
     final cls = _s(p['className']) + (_s(p['section']).isEmpty ? '' : '-' + _s(p['section']));
-    return Scaffold(
+    return SelectionArea(child: Scaffold(
       backgroundColor: _bg,
       appBar: AppBar(backgroundColor: _navy, foregroundColor: Colors.white, title: Text(_s(p['name']).isEmpty ? 'Student' : _s(p['name']))),
       body: _loading
@@ -480,6 +492,6 @@ class _ProfilePageState extends State<_ProfilePage> {
                     ],
                   ),
                 ),
-    );
+    ));
   }
 }
