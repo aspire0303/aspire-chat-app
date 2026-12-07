@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'campus_gate.dart';
 
 import 'charts.dart' show lighten, darken;
 import 'erp_api.dart';
@@ -200,7 +201,7 @@ class _StaffInboxTileState extends State<StaffInboxTile> with SingleTickerProvid
   }
 
   Future<void> _open() async {
-    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => _isLeave ? const StaffLeavePage() : const StaffComplaintsPage()));
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => CampusGate(child: _isLeave ? const StaffLeavePage() : const StaffComplaintsPage())));
     if (mounted) _refresh();
   }
 

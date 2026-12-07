@@ -36,6 +36,13 @@ class LoginResult {
 }
 
 class ErpApi {
+  // Campus picked in CampusGate (owner only). Sent with /api/mobile/ calls while it is set.
+  static String? campus;
+  static String _withCampus(String p) {
+    final c = campus;
+    if (c == null || c.isEmpty || !p.startsWith('/api/mobile/') || p.contains('campus=')) return p;
+    return '$p${p.contains('?') ? '&' : '?'}campus=${Uri.encodeQueryComponent(c)}';
+  }
   static const _kToken = 'erp_token';
   static const _kName = 'erp_name';
   static const _kRole = 'erp_role';
@@ -101,6 +108,7 @@ class ErpApi {
   }
 
   static Future<Map<String, dynamic>> postAuth(String path, Map<String, dynamic> body) async {
+    path = _withCampus(path);
     final t = await token();
     if (t == null) throw ErpException('Please sign in.', unauthorized: true);
     try {
@@ -121,6 +129,7 @@ class ErpApi {
   static Future<Map<String, dynamic>> teacherDiaryDelete(String id) =>
       postAuth('/api/mobile/teacher/diary', {'op': 'delete', 'id': id});
 static Future<Map<String, dynamic>> getJson(String path) async {
+    path = _withCampus(path);
     final t = await token();
     if (t == null) throw ErpException('Please sign in.', unauthorized: true);
     try {
@@ -196,6 +205,7 @@ static Future<Map<String, dynamic>> getJson(String path) async {
   }
 
   static Future<Map<String, dynamic>> postJson(String path, Map<String, dynamic> body) async {
+    path = _withCampus(path);
     final t = await token();
     if (t == null) throw ErpException('Please sign in.', unauthorized: true);
     try {
