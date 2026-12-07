@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'campus_gate.dart';
 import 'trip_attendance.dart';
 import 'academics.dart';
 
@@ -154,7 +155,7 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
       setState(() {
         _data = d;
         _loading = false;
-        if (n != null) _owner = n;
+        if (n != null && n.trim().isNotEmpty) { _owner = n.trim(); } else if (ses != null && ses.name.trim().isNotEmpty) { _owner = ses.name.trim(); }
         if (ses != null && ses.role != 'OWNER') _title = ses.role == 'PRINCIPAL' ? 'Principal Dashboard' : 'Admin Dashboard';
         _tick++;
         if (_sel >= _campuses.length) _sel = -1;
@@ -218,8 +219,9 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(_title, style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800)),
-                    Text('$_owner  Ã‚Â·  ${_data?['today'] ?? ''}', style: TextStyle(color: Colors.white.withAlpha(215), fontSize: 12)),
+                    Text(_title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800)),
+                    Text(_owner.trim().isEmpty ? 'Owner' : _owner.trim(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w700)),
+                    if ('${_data?['today'] ?? ''}'.isNotEmpty) Text('${_data?['today']}', style: TextStyle(color: Colors.white.withAlpha(235), fontSize: 12)),
                   ],
                 ),
               ),
@@ -336,9 +338,9 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
             final w = (box.maxWidth - 12) / 2;
             final cards = <Widget>[
               _StatCard('Students', _commas(a.students), Icons.school_rounded, _blue, sub: 'active'),
-              _StatCard('Staff', _commas(a.staff), Icons.badge_rounded, _teal, sub: a.staffByRole.entries.map((e) => '${e.value} ${e.key.toLowerCase()}').join(' Ã‚Â· ')),
+              _StatCard('Staff', _commas(a.staff), Icons.badge_rounded, _teal, sub: a.staffByRole.entries.map((e) => '${e.value} ${e.key.toLowerCase()}').join(' · ')),
               _StatCard('Present', _commas(a.present), Icons.check_circle_rounded, _green, sub: pct == null ? 'not marked yet' : '$pct% of marked'),
-              _StatCard('Absent', _commas(a.absent), Icons.cancel_rounded, _red, sub: '${a.leave} leave Ã‚Â· ${a.half} half'),
+              _StatCard('Absent', _commas(a.absent), Icons.cancel_rounded, _red, sub: '${a.leave} leave · ${a.half} half'),
               _StatCard('Monthly fee', _money(a.netFee), Icons.payments_rounded, _amber, sub: 'net, all students'),
               _StatCard('Collected', _money(a.collected), Icons.account_balance_wallet_rounded, _purple, sub: 'recorded payments'),
               _StatCard('Old students', _commas(a.oldCount), Icons.history_edu_rounded, _slate, sub: 'left / archived'),
@@ -388,9 +390,9 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
                       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => AdminStudentsPage(campusId: cid)));
                     }),
                   ),
-SizedBox(width: w, child: _ManageTile('Academics', 'View, add, edit', Icons.school_rounded, _amber, () { Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AcademicsPage())); })),
-SizedBox(width: w, child: _ManageTile('Trip attendance', 'Track trip students', Icons.directions_bus_rounded, _teal, () { Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const TripsPage())); })),
-                  SizedBox(width: w, child: _ManageTile('Attendance', 'Mark and edit', Icons.fact_check_rounded, _purple, () { Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AdminAttendancePage())); })),
+SizedBox(width: w, child: _ManageTile('Academics', 'View, add, edit', Icons.school_rounded, _amber, () { Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CampusGate(child: AcademicsPage()))); })),
+SizedBox(width: w, child: _ManageTile('Trip attendance', 'Track trip students', Icons.directions_bus_rounded, _teal, () { Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CampusGate(child: TripsPage()))); })),
+                  SizedBox(width: w, child: _ManageTile('Attendance', 'Mark and edit', Icons.fact_check_rounded, _purple, () { Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CampusGate(child: AdminAttendancePage()))); })),
                 ],
               );
             },
@@ -432,7 +434,7 @@ SizedBox(width: w, child: _ManageTile('Trip attendance', 'Track trip students', 
       ],
       _Section(
         title: 'Attendance',
-        subtitle: a.attDate.isEmpty ? 'No attendance marked yet' : (a.isToday ? 'Today Ã‚Â· ${a.attDate}' : 'Latest marked Ã‚Â· ${a.attDate}'),
+        subtitle: a.attDate.isEmpty ? 'No attendance marked yet' : (a.isToday ? 'Today · ${a.attDate}' : 'Latest marked · ${a.attDate}'),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -443,7 +445,7 @@ SizedBox(width: w, child: _ManageTile('Trip attendance', 'Track trip students', 
                 Slice('Leave', a.leave.toDouble(), _amber),
                 Slice('Half leave', a.half.toDouble(), _purple),
               ],
-              centerValue: pct == null ? 'Ã¢â‚¬â€' : '$pct%',
+              centerValue: pct == null ? '—' : '$pct%',
               centerLabel: 'present',
             ),
             const SizedBox(height: 12),
@@ -576,7 +578,7 @@ SizedBox(width: w, child: _ManageTile('Trip attendance', 'Track trip students', 
                           children: [
                             Text('${s['name'] ?? 'Exam'}', style: const TextStyle(fontWeight: FontWeight.w700, color: _ink)),
                             Text(
-                              '${single ? '' : '${s['_campus']} Ã‚Â· '}${s['type'] ?? ''} Ã‚Â· ${s['status'] ?? ''} Ã‚Â· ${s['classes']} classes Ã‚Â· ${s['entered']} entries',
+                              '${single ? '' : '${s['_campus']} · '}${s['type'] ?? ''} · ${s['status'] ?? ''} · ${s['classes']} classes · ${s['entered']} entries',
                               style: const TextStyle(fontSize: 11, color: _muted),
                             ),
                           ],
@@ -604,7 +606,7 @@ SizedBox(width: w, child: _ManageTile('Trip attendance', 'Track trip students', 
   Widget _campusTile(int i, Map<String, dynamic> c) {
     final att = (c['att'] as Map?) ?? {};
     final t = _i(att['present']) + _i(att['absent']) + _i(att['leave']) + _i(att['half']);
-    final p = t > 0 ? '${(_i(att['present']) * 100 / t).round()}%' : 'Ã¢â‚¬â€';
+    final p = t > 0 ? '${(_i(att['present']) * 100 / t).round()}%' : '—';
     final color = _palette[i % _palette.length];
     return GestureDetector(
       onTap: () => setState(() => _sel = i),
@@ -635,7 +637,7 @@ SizedBox(width: w, child: _ManageTile('Trip attendance', 'Track trip students', 
                 children: [
                   Text('${c['name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, color: _ink)),
                   Text(
-                    '${_commas(_i(c['students']))} students Ã‚Â· ${_i(c['staff'])} staff Ã‚Â· present $p Ã‚Â· collected ${_money(_d(((c['payments'] as Map?) ?? {})['collected']))}',
+                    '${_commas(_i(c['students']))} students · ${_i(c['staff'])} staff · present $p · collected ${_money(_d(((c['payments'] as Map?) ?? {})['collected']))}',
                     style: const TextStyle(fontSize: 11, color: _muted),
                   ),
                 ],
@@ -805,7 +807,7 @@ class _OwnerLoginPageState extends State<OwnerLoginPage> {
                       children: [
                         const Text('Owner sign-in', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: _ink)),
                         const SizedBox(height: 4),
-                        const Text('Aspire ERP Ã‚Â· all campuses', style: TextStyle(color: _muted)),
+                        const Text('Aspire ERP · all campuses', style: TextStyle(color: _muted)),
                         const SizedBox(height: 18),
                         TextField(
                           controller: _email,
