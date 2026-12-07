@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'trip_attendance.dart';
 import 'academics.dart';
 
 import 'change_password.dart';
@@ -192,6 +193,7 @@ class _AdminHomePageState extends State<AdminHomePage> {
                           _Menu('Campus data', 'Students, staff, fees, attendance', Icons.insights_rounded, _purple, onTap: _openCampusData),
                             _Menu('Fee collection', 'Collect, receipts, reports', Icons.payments_rounded, _green, onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AdminFeesPage()))),
 _Menu('Academics', 'View, add, edit', Icons.school_rounded, _amber, onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AcademicsPage()))),
+_Menu('Trip attendance', 'Track trip students', Icons.directions_bus_rounded, _teal, onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const TripsPage()))),
                           _Menu('Students', 'Search, profile, fees', Icons.school_rounded, _blue, onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AdminStudentsPage()))),
                           _Menu('Chat', 'Message parents', Icons.forum_rounded, _blue, onTap: widget.onChat),
                         ];

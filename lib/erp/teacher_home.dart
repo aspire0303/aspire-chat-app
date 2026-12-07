@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'trip_attendance.dart';
 
 import 'change_password.dart';
 import 'charts.dart';
@@ -26,7 +27,7 @@ const _classColors = [
 ];
 
 int _n(dynamic v) => v is num ? v.round() : (int.tryParse('${v ?? ''}') ?? 0);
-String _classTitle(String className, String section) => section.isEmpty ? className : '$className · $section';
+String _classTitle(String className, String section) => section.isEmpty ? className : '$className Â· $section';
 
 class TeacherHomePage extends StatefulWidget {
   const TeacherHomePage({
@@ -222,7 +223,7 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('Welcome, $name', maxLines: 3, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
-                Text('$campus  ·  ${_data?['today'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white.withAlpha(215), fontSize: 12)),
+                Text('$campus  Â·  ${_data?['today'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white.withAlpha(215), fontSize: 12)),
               ],
             ),
           ),
@@ -312,6 +313,7 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
               _Menu('Results', 'Class results', Icons.workspace_premium_rounded, _amber, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TeacherResultsPage()))),
               _Menu('Parent Chat', 'Message parents', Icons.forum_rounded, _teal, onTap: widget.onChat),
               _Menu('Diary', 'Homework and classwork', Icons.menu_book_rounded, _slate, onTap: _openDiary),
+_Menu('Trip attendance', 'Track trip students', Icons.directions_bus_rounded, _purple, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TripsPage()))),
         _Menu('Academics', 'Homework, syllabus and notes', Icons.school_rounded, _slate, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AcademicsPage()))),
               const StaffInboxTile(kind: 'complaints'),
               const StaffInboxTile(kind: 'leave'),
@@ -465,7 +467,7 @@ class _ClassCard extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(color: Colors.white.withAlpha(marked ? 60 : 40), borderRadius: BorderRadius.circular(12)),
                       child: Text(
-                        marked ? 'P ${_n(item['present'])} · A ${_n(item['absent'])}' : 'Not marked yet',
+                        marked ? 'P ${_n(item['present'])} Â· A ${_n(item['absent'])}' : 'Not marked yet',
                         style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700),
                       ),
                     ),
