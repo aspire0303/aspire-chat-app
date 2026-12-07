@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'class_order.dart';
 
 import 'erp_api.dart';
 
@@ -52,7 +53,7 @@ class _TeacherResultsPageState extends State<TeacherResultsPage> {
       final d = await ErpApi.getJson('/api/mobile/teacher/results');
       if (!mounted) return;
       final exams = _list(d['exams']);
-      final classes = ((d['classes'] as List?) ?? []).map((e) => '$e').toList();
+      final classes = ((d['classes'] as List?) ?? []).map((e) => '$e').toList()..sort(classCompare);
       setState(() {
         _exams = exams;
         _classes = classes;

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'class_order.dart';
 
 import 'erp_api.dart';
 import 'parent_common.dart';
@@ -213,12 +214,13 @@ class TripFormPage extends StatefulWidget {
 class _TripFormPageState extends State<TripFormPage> {
   final _name = TextEditingController();
   final _dest = TextEditingController();
+  final _search = TextEditingController();
   DateTime _date = DateTime.now();
   List<String> _classes = [];
-  String _className = '';
-  List<Map<String, dynamic>> _list = [];
+  final Set<String> _picked = <String>{};
+  final Set<String> _loadingClasses = <String>{};
+  final Map<String, List<Map<String, dynamic>>> _byClass = {};
   final Map<String, Map<String, dynamic>> _selected = {};
-  bool _loadingStudents = false;
   bool _busy = false;
   String? _error;
 
@@ -241,6 +243,7 @@ class _TripFormPageState extends State<TripFormPage> {
   void dispose() {
     _name.dispose();
     _dest.dispose();
+    _search.dispose();
     super.dispose();
   }
 
@@ -248,32 +251,57 @@ class _TripFormPageState extends State<TripFormPage> {
     try {
       final d = await ErpApi.getJson('/api/mobile/trips?op=classes');
       if (!mounted) return;
-      setState(() => _classes = ((d['classes'] as List?) ?? const []).map((e) => '$e').toList());
+      final list = ((d['classes'] as List?) ?? const []).map((e) => '$e').toList()..sort(classCompare);
+      setState(() => _classes = list);
+      for (final s in widget.students) {
+        final c = '${s['className'] ?? ''}';
+        if (list.contains(c) && !_picked.contains(c)) _toggleClass(c);
+      }
     } on ErpException catch (e) {
       if (mounted) setState(() => _error = e.message);
     }
   }
 
-  Future<void> _loadStudents(String cls) async {
-    setState(() {
-      _className = cls;
-      _loadingStudents = true;
-      _list = [];
-    });
+  Future<void> _toggleClass(String c) async {
+    if (_picked.contains(c)) {
+      setState(() => _picked.remove(c));
+      return;
+    }
+    setState(() => _picked.add(c));
+    if (_byClass.containsKey(c)) return;
+    setState(() => _loadingClasses.add(c));
     try {
-      final d = await ErpApi.getJson('/api/mobile/trips?op=students&class=${Uri.encodeQueryComponent(cls)}');
+      final d = await ErpApi.getJson('/api/mobile/trips?op=students&class=${Uri.encodeQueryComponent(c)}');
       if (!mounted) return;
       setState(() {
-        _list = _maps(d['students']);
-        _loadingStudents = false;
+        _byClass[c] = _maps(d['students']);
+        _loadingClasses.remove(c);
       });
     } on ErpException catch (e) {
       if (!mounted) return;
       setState(() {
+        _picked.remove(c);
+        _loadingClasses.remove(c);
         _error = e.message;
-        _loadingStudents = false;
       });
     }
+  }
+
+  List<Map<String, dynamic>> _visible(String c) {
+    final q = _search.text.trim().toLowerCase();
+    final all = _byClass[c] ?? <Map<String, dynamic>>[];
+    if (q.isEmpty) return all;
+    return all.where((s) => ('${s['name']} ${s['fatherName']} ${s['rollNo']}').toLowerCase().contains(q)).toList();
+  }
+
+  String _summary() {
+    final counts = <String, int>{};
+    for (final s in _selected.values) {
+      final c = '${s['className'] ?? ''}';
+      counts[c] = (counts[c] ?? 0) + 1;
+    }
+    final keys = counts.keys.toList()..sort(classCompare);
+    return keys.map((k) => '$k: ${counts[k]}').join('    ');
   }
 
   Future<void> _pickDate() async {
@@ -359,9 +387,47 @@ class _TripFormPageState extends State<TripFormPage> {
     );
   }
 
+  Widget _classHeader(String c, List<Map<String, dynamic>> shown) {
+    final all = _byClass[c] ?? <Map<String, dynamic>>[];
+    final n = all.where((s) => _selected.containsKey('${s['id']}')).length;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 8, 0),
+      child: Row(
+        children: [
+          Expanded(child: Text('Class $c  ($n of ${all.length} selected)', style: const TextStyle(fontWeight: FontWeight.w800, color: _orange, fontSize: 13))),
+          TextButton(
+            onPressed: () => setState(() {
+              for (final s in shown) {
+                _selected['${s['id']}'] = s;
+              }
+            }),
+            child: const Text('Select all'),
+          ),
+          TextButton(
+            onPressed: () => setState(() {
+              for (final s in shown) {
+                _selected.remove('${s['id']}');
+              }
+            }),
+            child: const Text('Clear'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final selectedHere = _list.where((s) => _selected.containsKey('${s['id']}')).length;
+    final shownClasses = _picked.toList()..sort(classCompare);
+    final body = <Widget>[];
+    for (final c in shownClasses) {
+      final shown = _visible(c);
+      body.add(_classHeader(c, shown));
+      if (_loadingClasses.contains(c)) {
+        body.add(const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator())));
+      }
+      body.addAll(shown.map(_studentRow));
+    }
     return Scaffold(
       backgroundColor: const Color(0xFFFFF4EC),
       body: ListView(
@@ -379,45 +445,28 @@ class _TripFormPageState extends State<TripFormPage> {
                 const SizedBox(height: 10),
                 OutlinedButton.icon(onPressed: _pickDate, icon: const Icon(Icons.calendar_today_rounded, size: 18), label: Text('Date: ${_ymd(_date)}')),
                 const SizedBox(height: 14),
-                const Text('Select students by class', style: TextStyle(fontWeight: FontWeight.w800, color: _ink)),
+                const Text('Tap one or more classes', style: TextStyle(fontWeight: FontWeight.w800, color: _ink)),
                 const SizedBox(height: 6),
-                DropdownButton<String>(
-                  value: _classes.contains(_className) ? _className : null,
-                  isExpanded: true,
-                  hint: const Text('Choose a class'),
-                  items: _classes.map((c) => DropdownMenuItem<String>(value: c, child: Text(c))).toList(),
-                  onChanged: (v) {
-                    if (v != null) _loadStudents(v);
-                  },
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 0,
+                  children: _classes.map((c) => FilterChip(label: Text(c), selected: _picked.contains(c), onSelected: (_) => _toggleClass(c))).toList(),
                 ),
-                if (_list.isNotEmpty)
-                  Row(
-                    children: [
-                      TextButton(
-                        onPressed: () => setState(() {
-                          for (final s in _list) {
-                            _selected['${s['id']}'] = s;
-                          }
-                        }),
-                        child: const Text('Select all'),
-                      ),
-                      TextButton(
-                        onPressed: () => setState(() {
-                          for (final s in _list) {
-                            _selected.remove('${s['id']}');
-                          }
-                        }),
-                        child: const Text('Clear class'),
-                      ),
-                      const Spacer(),
-                      Text('$selectedHere of ${_list.length}', style: const TextStyle(color: _muted, fontSize: 12)),
-                    ],
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _search,
+                  onChanged: (_) => setState(() {}),
+                  decoration: const InputDecoration(labelText: 'Search name, father or roll no', prefixIcon: Icon(Icons.search_rounded), border: OutlineInputBorder(), filled: true, fillColor: Colors.white),
+                ),
+                if (_selected.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text('Selected: ${_summary()}', style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF334155), fontSize: 12)),
                   ),
               ],
             ),
           ),
-          if (_loadingStudents) const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator())),
-          ..._list.map(_studentRow),
+          ...body,
           if (_error != null) Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 0), child: Text(_error!, style: const TextStyle(color: _red))),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 30),

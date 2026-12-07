@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'erp_api.dart';
+import 'class_order.dart';
 import 'parent_common.dart';
 
 const _ink = Color(0xFF0F172A);
@@ -67,7 +68,7 @@ class _AcademicsPageState extends State<AcademicsPage> {
       if (!mounted) return;
       setState(() {
         _items = ((d['entries'] as List?) ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
-        _classes = ((d['classes'] as List?) ?? []).map((e) => '$e').toList();
+        _classes = ((d['classes'] as List?) ?? []).map((e) => '$e').toList()..sort(classCompare);
         _subjects = ((d['subjects'] as List?) ?? []).map((e) => '$e').toList();
         _className = '${d['className'] ?? ''}';
         _section = '${d['section'] ?? ''}';

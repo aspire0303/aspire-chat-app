@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'class_order.dart';
 import 'package:flutter/services.dart';
 
 import 'erp_api.dart';
@@ -147,7 +148,7 @@ class _ListTabState extends State<_ListTab> with AutomaticKeepAliveClientMixin {
       final d = await _get(widget.campus, '/api/mobile/admin/students?op=list&view=${widget.view}&class=${Uri.encodeQueryComponent(_cls)}');
       if (!mounted) return;
       setState(() {
-        _classes = (d['classes'] is List) ? (d['classes'] as List).map((e) => '$e').toList() : [];
+        _classes = (d['classes'] is List) ? ((d['classes'] as List).map((e) => '$e').toList()..sort(classCompare)) : [];
         _students = _maps(d['students']);
         _count = _num(d['count']).round();
         _loading = false;

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'class_order.dart';
 import 'package:flutter/services.dart';
 
 import 'erp_api.dart';
@@ -761,7 +762,7 @@ class _ReportsTabState extends State<_ReportsTab> {
   }
 
   Widget _defaulters() {
-    final classes = (_d['classes'] is List ? (_d['classes'] as List).map((e) => _s(e)).toList() : <String>[]);
+    final classes = (_d['classes'] is List ? ((_d['classes'] as List).map((e) => _s(e)).toList()..sort(classCompare)) : <String>[]);
     final list = _maps(_d['students']);
     final value = (_cls.isEmpty || classes.contains(_cls)) ? _cls : '';
     return Column(

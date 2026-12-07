@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'class_order.dart';
 import 'package:flutter/services.dart';
 
 import 'charts.dart';
@@ -129,7 +130,7 @@ class _TeacherMarksPageState extends State<TeacherMarksPage> {
       if (!mounted) return;
       setState(() {
         _exams = ((d['exams'] as List?) ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
-        _classes = ((d['classes'] as List?) ?? []).map((e) => '$e').toList();
+        _classes = ((d['classes'] as List?) ?? []).map((e) => '$e').toList()..sort(classCompare);
         _loading = false;
       });
     } on ErpException catch (e) {

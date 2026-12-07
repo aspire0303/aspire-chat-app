@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'class_order.dart';
 
 import 'erp_api.dart';
 
@@ -70,7 +71,7 @@ class _TeacherEvaluationPageState extends State<TeacherEvaluationPage> {
       for (final c in _list(d['categories'])) {
         _catName['${c['id']}'] = '${c['name']}';
       }
-      final classes = ((d['classes'] as List?) ?? []).map((e) => '$e').toList();
+      final classes = ((d['classes'] as List?) ?? []).map((e) => '$e').toList()..sort(classCompare);
       setState(() {
         _classes = classes;
         if (_cls.isEmpty && classes.isNotEmpty) _cls = classes.first;
