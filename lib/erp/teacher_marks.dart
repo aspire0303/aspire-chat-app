@@ -440,7 +440,7 @@ class _MarksEntryPageState extends State<_MarksEntryPage> {
       _error = null;
     });
     try {
-      final d = await ErpApi.marksSheet(widget.examId, widget.className, widget.subject);
+      final d = await ErpApi.marksSheet(widget.examId, widget.className, widget.subject, date: _date == null ? null : _ymd(_date!));
       final rows = ((d['rows'] as List?) ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
       for (final r in rows) {
         final id = '${r['studentId']}';
@@ -473,7 +473,7 @@ class _MarksEntryPageState extends State<_MarksEntryPage> {
         _totalFixed = total is num;
         _today = todayD;
         if (!_dateTouched) _date = savedD ?? todayD;
-        if (total is num) _total.text = _num(total.toDouble());
+        if (total is num) { _total.text = _num(total.toDouble()); } else if (d['lastTotal'] is num) { _total.text = _num((d['lastTotal'] as num).toDouble()); }
         _loading = false;
       });
     } on ErpException catch (e) {
@@ -569,6 +569,7 @@ class _MarksEntryPageState extends State<_MarksEntryPage> {
         _date = p;
         _dateTouched = true;
       });
+      _load();
     }
   }
 

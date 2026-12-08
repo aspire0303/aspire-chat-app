@@ -239,8 +239,8 @@ static Future<Map<String, dynamic>> getJson(String path) async {
   static Future<Map<String, dynamic>> marksSubjects(String examId, String cls) =>
       getJson('/api/mobile/teacher/marks?examId=${Uri.encodeQueryComponent(examId)}&cls=${Uri.encodeQueryComponent(cls)}');
 
-  static Future<Map<String, dynamic>> marksSheet(String examId, String cls, String subject) => getJson(
-      '/api/mobile/teacher/marks?examId=${Uri.encodeQueryComponent(examId)}&cls=${Uri.encodeQueryComponent(cls)}&subject=${Uri.encodeQueryComponent(subject)}');
+  static Future<Map<String, dynamic>> marksSheet(String examId, String cls, String subject, {String? date}) => getJson(
+      '/api/mobile/teacher/marks?examId=${Uri.encodeQueryComponent(examId)}&cls=${Uri.encodeQueryComponent(cls)}&subject=${Uri.encodeQueryComponent(subject)}${date == null ? '' : '&date=$date'}');
 
   static Future<Map<String, dynamic>> saveMarks({
     String? date,
