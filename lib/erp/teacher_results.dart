@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'class_order.dart';
+import 'class_report.dart';
 
 import 'erp_api.dart';
 
@@ -230,6 +231,12 @@ class _TeacherResultsPageState extends State<TeacherResultsPage> {
                     _pill('Students ${_fmt(_stats['students'])}', _teal),
                     _pill('Passed ${_fmt(_stats['passed'])}', _green),
                     _pill('Average ${_stats['average'] == null ? '-' : '${_fmt(_stats['average'])}%'}', _amber),
+                    ActionChip(
+                      avatar: const Icon(Icons.table_chart_rounded, size: 16, color: Colors.white),
+                      label: const Text('Full class report', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.white)),
+                      backgroundColor: _teal,
+                      onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ClassReportPage(examId: _examId, cls: _cls))),
+                    ),
                   ],
                 ),
               ),
