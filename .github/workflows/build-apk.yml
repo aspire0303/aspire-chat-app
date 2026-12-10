@@ -26,6 +26,19 @@ jobs:
           mkdir -p ~/.gradle/init.d
           printf '%s\n' 'allprojects {' '  tasks.configureEach { t ->' '    if (t.name.startsWith("lintVital")) { t.enabled = false }' '  }' '}' > ~/.gradle/init.d/skip-lint.gradle
 
+      - name: Compile plugins against Android SDK 36 (file_picker needs it)
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/compile-sdk.gradle <<'EOF'
+          allprojects {
+            afterEvaluate { p ->
+              if (p.hasProperty("android")) {
+                def cur = p.android.compileSdk
+                if (cur == null || cur < 36) { p.android.compileSdkVersion(36) }
+              }
+            }
+          }
+          EOF
       - name: Generate the Android project
         run: flutter create --platforms=android --org pk.aspire --project-name aspire_chat .
 
