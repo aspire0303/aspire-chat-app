@@ -1,7 +1,7 @@
 name: aspire_chat
 description: Aspire School messenger for the owner, admin, teachers and parents.
 publish_to: "none"
-version: 1.5.0+9
+version: 1.6.0+10
 
 environment:
   sdk: ">=3.3.0 <4.0.0"
@@ -16,6 +16,7 @@ dependencies:
   firebase_messaging: any
   shared_preferences: any
   http: ^1.2.0
+  file_picker: 10.0.0
 
 dev_dependencies:
   flutter_launcher_icons: ^0.14.3

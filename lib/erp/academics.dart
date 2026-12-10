@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'academics_upload.dart';
 import 'erp_api.dart';
 import 'parent_common.dart';
 import 'dart:async';
@@ -54,16 +55,16 @@ IconData _iconFor(String ext) {
 }
 
 // Academics: the same scheme / syllabus / paper-pattern files as the ERP website (Academics menu).
-class AcademicsPage extends StatefulWidget {
-  const AcademicsPage({super.key, this.studentId, this.studentName});
+class AcademicsListPage extends StatefulWidget {
+  const AcademicsListPage({super.key, this.studentId, this.studentName});
   final String? studentId;
   final String? studentName;
 
   @override
-  State<AcademicsPage> createState() => _AcademicsPageState();
+  State<AcademicsListPage> createState() => _AcademicsPageState();
 }
 
-class _AcademicsPageState extends State<AcademicsPage> {
+class _AcademicsPageState extends State<AcademicsListPage> {
   bool _loading = true;
   String? _error;
   bool _staff = false;
@@ -331,6 +332,67 @@ class _AcademicsPageState extends State<AcademicsPage> {
           Expanded(child: body),
         ],
       ),
+    );
+  }
+}
+
+// Staff (owner, admin, principal, teacher) get an Upload button on the Academics list.
+class AcademicsPage extends StatefulWidget {
+  const AcademicsPage({super.key, this.studentId, this.studentName});
+  final String? studentId;
+  final String? studentName;
+
+  @override
+  State<AcademicsPage> createState() => _AcademicsHostState();
+}
+
+class _AcademicsHostState extends State<AcademicsPage> {
+  int _n = 0;
+  bool _staff = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _check();
+  }
+
+  Future<void> _check() async {
+    try {
+      final s = await ErpApi.session();
+      final r = (s?.role ?? '').toString().toUpperCase();
+      if (mounted && (r == 'OWNER' || r == 'ADMIN' || r == 'PRINCIPAL' || r == 'TEACHER')) setState(() => _staff = true);
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: KeyedSubtree(
+            key: ValueKey(_n),
+            child: AcademicsListPage(studentId: widget.studentId, studentName: widget.studentName),
+          ),
+        ),
+        if (_staff)
+          Positioned(
+            right: 16,
+            bottom: 16 + MediaQuery.of(context).padding.bottom,
+            child: FloatingActionButton.extended(
+              heroTag: 'academics_upload_fab',
+              onPressed: () async {
+                final messenger = ScaffoldMessenger.maybeOf(context);
+                final ok = await Navigator.of(context).push<bool>(MaterialPageRoute<bool>(builder: (_) => const AcademicsUploadPage()));
+                if (ok == true && mounted) {
+                  setState(() => _n++);
+                  messenger?.showSnackBar(const SnackBar(content: Text('File uploaded.')));
+                }
+              },
+              icon: const Icon(Icons.upload_file_rounded),
+              label: const Text('Upload'),
+            ),
+          ),
+      ],
     );
   }
 }
