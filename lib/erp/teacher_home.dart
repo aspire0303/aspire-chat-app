@@ -8,7 +8,7 @@ import 'teacher_attendance.dart';
 import 'teacher_marks.dart';
 import 'teacher_evaluation.dart';
 import 'teacher_results.dart';
-import 'teacher_tools.dart' show TeacherDiaryPage;
+import 'teacher_diary_write.dart';
 import 'academics.dart';
 import 'staff_inbox.dart';
 
@@ -130,7 +130,7 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
     final chosen = pick;
     if (chosen == null || !mounted) return;
     await Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => TeacherDiaryPage(className: '${chosen['className']}', section: '${chosen['section']}')),
+      MaterialPageRoute(builder: (_) => TeacherDiaryWritePage(className: '${chosen['className']}', section: '${chosen['section']}')),
     );
   }
 

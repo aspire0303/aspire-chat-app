@@ -140,6 +140,30 @@ class _AcademicsPageState extends State<AcademicsListPage> {
     }
   }
 
+  // Downloads the file (a PDF stays a PDF). Other file types download in their original format.
+  Future<void> _download(Map<String, dynamic> it) async {
+    final ext = '${it['ext'] ?? ''}'.toLowerCase();
+    try {
+      final q = 'action=link&id=${Uri.encodeQueryComponent('${it['id']}')}';
+      final sid = widget.studentId ?? '';
+      final extra = sid.isEmpty ? '' : '&studentId=${Uri.encodeQueryComponent(sid)}';
+      final dynamic d = await ErpApi.getJson('/api/mobile/academics?$q$extra');
+      final Map m = d is Map ? d : {};
+      final String path = '${m['url'] ?? ''}';
+      if (path.isEmpty) {
+        _toast('${m['error'] ?? 'Could not download this file.'}');
+        return;
+      }
+      if (ext != 'pdf') {
+        _toast('This syllabus is a ${ext.toUpperCase()} file, so it downloads in its original format. Upload it as a PDF to get a PDF.');
+      }
+      final ok = await launchUrl(Uri.parse('$erpBaseUrl$path&dl=1'), mode: LaunchMode.externalApplication);
+      if (!ok) _toast('No app found to download this file.');
+    } catch (e) {
+      _toast('Could not download this file. ($e)');
+    }
+  }
+
   Future<void> _delete(Map<String, dynamic> it) async {
     final yes = await showDialog<bool>(
       context: context,
@@ -266,6 +290,12 @@ class _AcademicsPageState extends State<AcademicsListPage> {
                   ],
                 ),
               ),
+              if (_staff && '${it['kind']}' == 'syllabus')
+                IconButton(
+                  tooltip: ext == 'pdf' ? 'Download PDF' : 'Download file',
+                  onPressed: () => _download(it),
+                  icon: Icon(ext == 'pdf' ? Icons.download_rounded : Icons.file_download_outlined, color: st.color),
+                ),
               if (canDel)
                 IconButton(
                   tooltip: 'Delete',
