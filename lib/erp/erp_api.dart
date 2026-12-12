@@ -234,6 +234,14 @@ static Future<Map<String, dynamic>> getJson(String path) async {
   static Future<Map<String, dynamic>> saveTeacherAttendance(String className, String section, Map<String, dynamic> entries) =>
       postJson('/api/mobile/teacher/attendance', {'className': className, 'section': section, 'entries': entries});
 
+  static Future<Map<String, dynamic>> teacherAttendanceOn(String className, String section, String date) =>
+      getJson('/api/mobile/teacher/attendance?class=${Uri.encodeQueryComponent(className)}&section=${Uri.encodeQueryComponent(section)}${date.isEmpty ? '' : '&date=$date'}');
+
+  static Future<Map<String, dynamic>> saveTeacherAttendanceOn(String className, String section, String date, Map<String, dynamic> entries) =>
+      postJson('/api/mobile/teacher/attendance', {'className': className, 'section': section, 'date': date, 'entries': entries});
+
+  static Future<Map<String, dynamic>> teacherAttendanceHoliday(String className, String section, String date, bool on) =>
+      postJson('/api/mobile/teacher/attendance', {'className': className, 'section': section, 'date': date, 'holiday': on});
   static Future<Map<String, dynamic>> marksExams() => getJson('/api/mobile/teacher/marks');
 
   static Future<Map<String, dynamic>> marksSubjects(String examId, String cls) =>

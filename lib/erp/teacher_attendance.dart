@@ -11,6 +11,10 @@ const _amber = Color(0xFFF59E0B);
 const _purple = Color(0xFF9333EA);
 const _teal = Color(0xFF0F766E);
 
+const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const _backDays = 7;
+const _aheadDays = 60;
+
 String _title(String className, String section) => section.isEmpty ? className : '$className · $section';
 
 class _Opt {
@@ -42,12 +46,20 @@ class _TeacherAttendancePageState extends State<TeacherAttendancePage> {
   final Map<String, String> _time = {};
   final Map<String, String> _reason = {};
   String _today = '';
+  String _date = '';
   bool _saved = false;
   bool _holiday = false;
+  bool _holidayByMe = false;
+  bool _dirty = false;
   String _markedBy = '';
+  String _editedBy = '';
+  String _editedAt = '';
   bool _loading = true;
   bool _saving = false;
   String? _error;
+
+  bool get _busy => _loading || _saving;
+  bool get _future => _date.isNotEmpty && _today.isNotEmpty && _date.compareTo(_today) > 0;
 
   @override
   void initState() {
@@ -55,13 +67,61 @@ class _TeacherAttendancePageState extends State<TeacherAttendancePage> {
     _load();
   }
 
-  Future<void> _load() async {
+  DateTime? _dt(String s) {
+    final p = s.split('-');
+    if (p.length != 3) return null;
+    final y = int.tryParse(p[0]);
+    final m = int.tryParse(p[1]);
+    final d = int.tryParse(p[2]);
+    if (y == null || m == null || d == null) return null;
+    return DateTime(y, m, d);
+  }
+
+  String _iso(DateTime d) => '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  String _shift(String s, int days) {
+    final d = _dt(s);
+    if (d == null) return s;
+    return _iso(DateTime(d.year, d.month, d.day + days));
+  }
+
+  String _dayLabel() {
+    final d = _dt(_date);
+    if (d == null) return _date;
+    return '${d.day} ${_months[d.month - 1]} ${d.year}';
+  }
+
+  bool get _canPrev => _today.isNotEmpty && _date.isNotEmpty && _date.compareTo(_shift(_today, -_backDays)) > 0;
+  bool get _canNext => _today.isNotEmpty && _date.isNotEmpty && _date.compareTo(_shift(_today, _aheadDays)) < 0;
+
+  void _toast(String msg) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+  }
+
+  Future<bool> _confirm(String title, String text, String action) async {
+    final r = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(title),
+        content: Text(text),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: Text(action)),
+        ],
+      ),
+    );
+    return r == true;
+  }
+
+  Future<void> _load({String? date}) async {
+    final want = date ?? _date;
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
-      final d = await ErpApi.teacherAttendance(widget.className, widget.section);
+      final d = await ErpApi.teacherAttendanceOn(widget.className, widget.section, want);
       final roster = ((d['roster'] as List?) ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
       final entries = (d['entries'] as Map?) ?? {};
       final advance = (d['advance'] as Map?) ?? {};
@@ -90,9 +150,14 @@ class _TeacherAttendancePageState extends State<TeacherAttendancePage> {
       setState(() {
         _roster = roster;
         _today = '${d['today'] ?? ''}';
+        _date = '${d['date'] ?? want}';
         _saved = saved;
-        _holiday = saved && roster.isNotEmpty && holidays == roster.length;
+        _holiday = d['holiday'] == true || (saved && roster.isNotEmpty && holidays == roster.length);
+        _holidayByMe = d['holidayByMe'] == true;
         _markedBy = '${d['markedBy'] ?? ''}';
+        _editedBy = '${d['editedBy'] ?? ''}';
+        _editedAt = '${d['editedAt'] ?? ''}';
+        _dirty = false;
         _status
           ..clear()
           ..addAll(st);
@@ -106,13 +171,61 @@ class _TeacherAttendancePageState extends State<TeacherAttendancePage> {
       });
     } on ErpException catch (e) {
       if (!mounted) return;
+      final msg = e.unauthorized ? 'Your session expired. Go back and sign in again.' : e.message;
       setState(() {
-        _error = e.unauthorized ? 'Your session expired. Go back and sign in again.' : e.message;
         _loading = false;
+        if (_roster.isEmpty) _error = msg;
       });
+      if (_roster.isNotEmpty) _toast(msg);
     }
   }
 
+  Future<void> _goto(String date) async {
+    if (date == _date || _busy) return;
+    if (_dirty) {
+      final ok = await _confirm('Discard changes?', 'You have unsaved attendance on this screen. Move to another day and lose it?', 'Discard');
+      if (!ok) return;
+    }
+    await _load(date: date);
+  }
+
+  Future<void> _pickDate() async {
+    final today = _dt(_today);
+    final cur = _dt(_date);
+    if (today == null || cur == null || _busy) return;
+    final r = await showDatePicker(
+      context: context,
+      initialDate: cur,
+      firstDate: DateTime(today.year, today.month, today.day - _backDays),
+      lastDate: DateTime(today.year, today.month, today.day + _aheadDays),
+      helpText: 'Choose a day',
+    );
+    if (r == null || !mounted) return;
+    await _goto(_iso(r));
+  }
+
+  Future<void> _toggleHoliday(bool on) async {
+    final cls = _title(widget.className, widget.section);
+    final ok = on
+        ? await _confirm(
+            'Mark public holiday?',
+            'Mark ${_dayLabel()} as a public holiday for $cls? It will not count as a school day or as absences.${_saved ? ' This replaces the attendance already saved for this day.' : ''}',
+            'Mark holiday')
+        : await _confirm('Remove holiday?', 'Remove the public holiday on ${_dayLabel()} for $cls and mark attendance instead?', 'Remove holiday');
+    if (!ok) return;
+    setState(() => _saving = true);
+    try {
+      await ErpApi.teacherAttendanceHoliday(widget.className, widget.section, _date, on);
+      if (!mounted) return;
+      setState(() => _saving = false);
+      _toast(on ? 'Marked as a public holiday.' : 'Holiday removed.');
+      await _load(date: _date);
+    } on ErpException catch (e) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      _toast(e.message);
+    }
+  }
   TimeOfDay? _parse(String? v) {
     if (v == null || v.length < 5) return null;
     final h = int.tryParse(v.substring(0, 2));
@@ -130,6 +243,7 @@ class _TeacherAttendancePageState extends State<TeacherAttendancePage> {
       setState(() {
         _status[id] = 'half';
         _time[id] = _fmt(t);
+        _dirty = true;
       });
       return;
     }
@@ -137,6 +251,7 @@ class _TeacherAttendancePageState extends State<TeacherAttendancePage> {
       _status[id] = key;
       _time.remove(id);
       if (key != 'leave') _reason.remove(id);
+      _dirty = true;
     });
   }
 
@@ -148,13 +263,14 @@ class _TeacherAttendancePageState extends State<TeacherAttendancePage> {
         _time.remove(id);
         _reason.remove(id);
       }
+      _dirty = true;
     });
   }
 
   Future<void> _save() async {
     final missing = _roster.where((s) => !_status.containsKey('${s['studentId']}')).length;
     if (missing > 0) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$missing student(s) are not marked yet. Mark every student before saving.')));
+      _toast('$missing student(s) are not marked yet. Mark every student before saving.');
       return;
     }
     final entries = <String, dynamic>{};
@@ -168,14 +284,14 @@ class _TeacherAttendancePageState extends State<TeacherAttendancePage> {
     }
     setState(() => _saving = true);
     try {
-      await ErpApi.saveTeacherAttendance(widget.className, widget.section, entries);
+      await ErpApi.saveTeacherAttendanceOn(widget.className, widget.section, _date, entries);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Attendance saved.')));
+      _toast('Attendance saved.');
       Navigator.of(context).pop(true);
     } on ErpException catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+      _toast(e.message);
     }
   }
 
@@ -184,6 +300,88 @@ class _TeacherAttendancePageState extends State<TeacherAttendancePage> {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(color: Colors.white.withAlpha(50), borderRadius: BorderRadius.circular(12)),
       child: Text(text, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white)),
+    );
+  }
+
+  Widget _dateBar() {
+    final tag = _date == _today ? 'Today' : (_future ? 'Upcoming day' : 'Earlier day');
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+      padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: const [BoxShadow(color: Color(0x140F172A), blurRadius: 12, offset: Offset(0, 6))],
+      ),
+      child: Row(
+        children: [
+          IconButton(
+            tooltip: 'Previous day',
+            onPressed: (_canPrev && !_busy) ? () => _goto(_shift(_date, -1)) : null,
+            icon: const Icon(Icons.chevron_left_rounded),
+          ),
+          Expanded(
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: _busy ? null : _pickDate,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Column(
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.calendar_month_rounded, size: 16, color: _teal),
+                        const SizedBox(width: 6),
+                        Text(_dayLabel(), style: const TextStyle(fontWeight: FontWeight.w800, color: _ink)),
+                      ],
+                    ),
+                    Text(tag, style: const TextStyle(fontSize: 11, color: _muted)),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          if (_date != _today) TextButton(onPressed: _busy ? null : () => _goto(_today), child: const Text('Today')),
+          IconButton(
+            tooltip: 'Next day',
+            onPressed: (_canNext && !_busy) ? () => _goto(_shift(_date, 1)) : null,
+            icon: const Icon(Icons.chevron_right_rounded),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _holidayCard() {
+    final locked = _holiday && !_holidayByMe;
+    final sub = locked
+        ? 'Set by an Admin or Principal. Only they can change it.'
+        : (_holiday ? 'This class is on holiday. Switch off to mark attendance.' : 'Turn on if school is closed for this class on this day.');
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+      padding: const EdgeInsets.fromLTRB(14, 6, 8, 6),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _holiday ? _amber : const Color(0xFFE2E8F0)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.celebration_rounded, color: _amber),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Public holiday', style: TextStyle(fontWeight: FontWeight.w800, color: _ink)),
+                Text(sub, style: const TextStyle(fontSize: 11, color: _muted)),
+              ],
+            ),
+          ),
+          Switch(value: _holiday, onChanged: (_busy || locked) ? null : _toggleHoliday),
+        ],
+      ),
     );
   }
 
@@ -260,6 +458,13 @@ class _TeacherAttendancePageState extends State<TeacherAttendancePage> {
     );
   }
 
+  Widget _note(String text) {
+    return Padding(
+      padding: const EdgeInsets.all(24),
+      child: Center(child: Text(text, textAlign: TextAlign.center, style: const TextStyle(color: _muted))),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.of(context).padding.top;
@@ -277,7 +482,10 @@ class _TeacherAttendancePageState extends State<TeacherAttendancePage> {
       }
     }
     final unmarked = _roster.length - p - a - l - h;
-    final canSave = !_loading && _roster.isNotEmpty && !_holiday;
+    final canSave = !_loading && _roster.isNotEmpty && !_holiday && !_future;
+    final editedDay = _editedAt.length >= 10 ? _editedAt.substring(0, 10) : _editedAt;
+    var savedText = _saved ? 'Saved by $_markedBy.' : 'Everyone is marked.';
+    if (_saved && _editedBy.isNotEmpty) savedText = 'Saved by $_markedBy. Edited by $_editedBy on $editedDay.';
     return Scaffold(
       backgroundColor: const Color(0xFFEAF5EE),
       bottomNavigationBar: canSave
@@ -289,7 +497,7 @@ class _TeacherAttendancePageState extends State<TeacherAttendancePage> {
                   children: [
                     Expanded(
                       child: Text(
-                        unmarked > 0 ? '$unmarked not marked yet' : (_saved ? 'Saved by $_markedBy. You can update it today.' : 'Everyone is marked.'),
+                        unmarked > 0 ? '$unmarked not marked yet' : savedText,
                         style: TextStyle(fontSize: 12, color: unmarked > 0 ? _red : _muted, fontWeight: FontWeight.w600),
                       ),
                     ),
@@ -308,7 +516,7 @@ class _TeacherAttendancePageState extends State<TeacherAttendancePage> {
             )
           : null,
       body: RefreshIndicator(
-        onRefresh: _load,
+        onRefresh: () => _load(),
         child: ListView(
           padding: EdgeInsets.zero,
           physics: const AlwaysScrollableScrollPhysics(),
@@ -331,7 +539,7 @@ class _TeacherAttendancePageState extends State<TeacherAttendancePage> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const Text('Attendance', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
-                            Text('${_title(widget.className, widget.section)}  ·  $_today', style: TextStyle(color: Colors.white.withAlpha(215), fontSize: 12)),
+                            Text('${_title(widget.className, widget.section)}${_date.isEmpty ? '' : '  ·  $_date'}', style: TextStyle(color: Colors.white.withAlpha(215), fontSize: 12)),
                           ],
                         ),
                       ),
@@ -355,6 +563,8 @@ class _TeacherAttendancePageState extends State<TeacherAttendancePage> {
                 ],
               ),
             ),
+            if (_loading && _roster.isNotEmpty) const LinearProgressIndicator(minHeight: 2),
+            if (_date.isNotEmpty) _dateBar(),
             if (_loading && _roster.isEmpty)
               const SizedBox(height: 240, child: Center(child: CircularProgressIndicator()))
             else if (_error != null && _roster.isEmpty)
@@ -364,28 +574,35 @@ class _TeacherAttendancePageState extends State<TeacherAttendancePage> {
                   children: [
                     Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: _muted)),
                     const SizedBox(height: 10),
-                    FilledButton.icon(onPressed: _load, icon: const Icon(Icons.refresh_rounded), label: const Text('Try again')),
+                    FilledButton.icon(onPressed: () => _load(), icon: const Icon(Icons.refresh_rounded), label: const Text('Try again')),
                   ],
                 ),
               )
             else if (_roster.isEmpty)
               const Padding(padding: EdgeInsets.all(28), child: Center(child: Text('No students in this class.', style: TextStyle(color: _muted))))
-            else if (_holiday)
-              const Padding(
-                padding: EdgeInsets.all(24),
-                child: Center(child: Text('Today is marked as a public holiday for this class. Nothing to mark.', textAlign: TextAlign.center, style: TextStyle(color: _muted))),
-              )
             else ...[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-                child: Row(
-                  children: [
-                    const Expanded(child: Text('Choose a status for every student.', style: TextStyle(fontSize: 12, color: _muted))),
-                    TextButton.icon(onPressed: _saving ? null : _allPresent, icon: const Icon(Icons.done_all_rounded, size: 18), label: const Text('All present')),
-                  ],
+              if (_saved && !_holiday && _editedBy.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                  child: Text('Edited by $_editedBy on $editedDay', style: const TextStyle(fontSize: 11, color: _muted)),
                 ),
-              ),
-              for (final s in _roster) _row(s),
+              _holidayCard(),
+              if (_holiday)
+                _note('${_dayLabel()} is a public holiday for this class. Nothing to mark.')
+              else if (_future)
+                _note('Attendance cannot be marked for a future day. You can still mark it as a public holiday above.')
+              else ...[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                  child: Row(
+                    children: [
+                      const Expanded(child: Text('Choose a status for every student.', style: TextStyle(fontSize: 12, color: _muted))),
+                      TextButton.icon(onPressed: _saving ? null : _allPresent, icon: const Icon(Icons.done_all_rounded, size: 18), label: const Text('All present')),
+                    ],
+                  ),
+                ),
+                for (final s in _roster) _row(s),
+              ],
             ],
             const SizedBox(height: 28),
           ],
