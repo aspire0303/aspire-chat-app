@@ -9,6 +9,7 @@ import 'staff_inbox.dart';
 import 'admin_fees.dart' show AdminFeesPage;
 import 'admin_students.dart' show AdminStudentsPage;
 import 'admin_attendance.dart' show AdminAttendancePage;
+import 'results_hub.dart';
 import 'admin_holiday.dart' show showHolidayDialog;
 import 'erp_config.dart' show erpBaseUrl;
 import 'package:url_launcher/url_launcher.dart';
@@ -396,6 +397,7 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
 SizedBox(width: w, child: _ManageTile('Academics', 'View, add, edit', Icons.school_rounded, _amber, () { Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CampusGate(child: AcademicsPage()))); })),
 SizedBox(width: w, child: _ManageTile('Trip attendance', 'Track trip students', Icons.directions_bus_rounded, _teal, () { Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CampusGate(child: TripsPage()))); })),
                   SizedBox(width: w, child: _ManageTile('Attendance', 'Mark and edit', Icons.fact_check_rounded, _purple, () { Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CampusGate(child: AdminAttendancePage()))); })),
+SizedBox(width: w, child: _ManageTile('Results', 'Weekly, monthly, semester', Icons.workspace_premium_rounded, const Color(0xFF16A34A), () { Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CampusGate(child: ResultsHubPage()))); })),
 SizedBox(width: w, child: _ManageTile('Public holiday', 'Mark all classes', Icons.celebration_rounded, _amber, () { showHolidayDialog(context); })),
 SizedBox(width: w, child: _ManageTile('Open Aspire ERP', 'Full web version', Icons.open_in_browser_rounded, _slate, () async { await launchUrl(Uri.parse(erpBaseUrl), mode: LaunchMode.externalApplication); })),
                 ],

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'erp_api.dart';
+import 'advance_leave.dart';
 
 const Color _green = Color(0xFF15803D);
 const Color _red = Color(0xFFDC2626);
@@ -450,7 +451,21 @@ class _AdminAttendancePageState extends State<AdminAttendancePage> with WidgetsB
         backgroundColor: _accent,
         foregroundColor: Colors.white,
         title: const Text('Attendance', style: TextStyle(fontWeight: FontWeight.w800)),
-        actions: [IconButton(tooltip: 'Refresh', onPressed: _refreshTap, icon: const Icon(Icons.refresh_rounded))],
+        actions: [
+          IconButton(
+            tooltip: 'Advance leave',
+            onPressed: (_cls == null || _sec == null)
+                ? null
+                : () async {
+                    if (!await _confirmDiscard()) return;
+                    if (!mounted) return;
+                    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => AdvanceLeavePage(className: _cls!, section: _sec!, roster: _roster)));
+                    if (mounted) await _loadDay();
+                  },
+            icon: const Icon(Icons.event_available_rounded),
+          ),
+          IconButton(tooltip: 'Refresh', onPressed: _refreshTap, icon: const Icon(Icons.refresh_rounded)),
+        ],
       ),
       body: _body(),
       bottomNavigationBar: _bottom(),

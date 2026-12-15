@@ -16,6 +16,7 @@ import 'parent_notices.dart';
 import '../widgets/blink_alert.dart';
 import 'parent_results.dart';
 import 'school_api.dart';
+import 'student_photo.dart';
 
 const _ink = Color(0xFF0F172A);
 const _muted = Color(0xFF64748B);
@@ -216,7 +217,7 @@ class _ParentHomePageState extends State<ParentHomePage> {
             ),
             for (final k in _kids)
               ListTile(
-                leading: Container(width: 10, height: 10, decoration: BoxDecoration(color: _dotOf(k) ?? _slate, shape: BoxShape.circle)),
+                leading: StudentPhoto(studentId: '${k['id']}', name: '${k['name']}', size: 40),
                 title: Text('${k['name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: Text('${k['className']}'),
                 onTap: () => Navigator.of(ctx).pop(k),
@@ -238,7 +239,7 @@ class _ParentHomePageState extends State<ParentHomePage> {
     if (k != null && mounted) go(k);
   }
 
-  Widget _chip(String label, bool on, Color? dot, VoidCallback onTap) {
+  Widget _chip(String label, bool on, Color? dot, VoidCallback onTap, {String? photoId}) {
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
@@ -260,6 +261,7 @@ class _ParentHomePageState extends State<ParentHomePage> {
                 margin: const EdgeInsets.only(right: 7),
                 decoration: BoxDecoration(color: dot, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 1)),
               ),
+            if (photoId != null) Padding(padding: const EdgeInsets.only(right: 7), child: StudentPhoto(studentId: photoId, name: label, size: 24)),
             Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: on ? _orange : Colors.white)),
           ],
         ),
@@ -276,9 +278,46 @@ class _ParentHomePageState extends State<ParentHomePage> {
       child: Row(
         children: [
           _chip('All children', _sel < 0, dotAll, () => _pick(-1)),
-          for (var i = 0; i < kids.length; i++) _chip('${kids[i]['name']}', _sel == i, _dotOf(kids[i]), () => _pick(i)),
+          for (var i = 0; i < kids.length; i++) _chip('${kids[i]['name']}', _sel == i, _dotOf(kids[i]), () => _pick(i), photoId: '${kids[i]['id']}'),
         ],
       ),
+    );
+  }
+
+  Widget _headerBottom() {
+    final kids = _kids;
+    final chips = _chips();
+    if (kids.length < 2 || _sel < 0 || _sel >= kids.length) return chips;
+    final k = kids[_sel];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        chips,
+        const SizedBox(height: 10),
+        GestureDetector(
+          onTap: () => StudentPhoto.show(context, '${k['id']}', '${k['name']}'),
+          child: Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(color: Colors.white.withAlpha(40), borderRadius: BorderRadius.circular(16)),
+            child: Row(
+              children: [
+                StudentPhoto(studentId: '${k['id']}', name: '${k['name']}', size: 54, ring: Colors.white),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('${k['name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800)),
+                      Text('${k['className']}', style: TextStyle(color: Colors.white.withAlpha(220), fontSize: 12)),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.zoom_in_rounded, color: Colors.white),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -442,7 +481,7 @@ _Menu('Trips', 'Trip details of your children', Icons.directions_bus_rounded, _t
             ParentHeader(
               title: 'Welcome, ${widget.name}',
               subtitle: 'Parent',
-              bottom: _data == null ? null : _chips(),
+              bottom: _data == null ? null : _headerBottom(),
               actions: [
                 IconButton(tooltip: 'Refresh', onPressed: _load, icon: const Icon(Icons.refresh_rounded, color: Colors.white)),
                 IconButton(tooltip: 'Chat', onPressed: widget.onChat, icon: const Icon(Icons.chat_bubble_rounded, color: Colors.white)),

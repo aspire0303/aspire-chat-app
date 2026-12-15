@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'trip_attendance.dart';
 import 'academics.dart';
+import 'results_hub.dart';
+import 'admin_attendance.dart' show AdminAttendancePage;
 
 import 'change_password.dart';
 import 'charts.dart' show lighten, darken;
@@ -194,6 +196,8 @@ class _AdminHomePageState extends State<AdminHomePage> {
                             _Menu('Fee collection', 'Collect, receipts, reports', Icons.payments_rounded, _green, onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AdminFeesPage()))),
 _Menu('Academics', 'View, add, edit', Icons.school_rounded, _amber, onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AcademicsPage()))),
 _Menu('Trip attendance', 'Track trip students', Icons.directions_bus_rounded, _teal, onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const TripsPage()))),
+                          _Menu('Results', 'Weekly, monthly, semester', Icons.workspace_premium_rounded, _green, onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ResultsHubPage()))),
+                          _Menu('Attendance', 'Mark and advance leave', Icons.fact_check_rounded, _purple, onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AdminAttendancePage()))),
                           _Menu('Students', 'Search, profile, fees', Icons.school_rounded, _blue, onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AdminStudentsPage()))),
                           _Menu('Chat', 'Message parents', Icons.forum_rounded, _blue, onTap: widget.onChat),
                         ];

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'charts.dart';
 import 'erp_api.dart';
+import 'advance_leave.dart';
 
 const _ink = Color(0xFF0F172A);
 const _muted = Color(0xFF64748B);
@@ -557,6 +558,26 @@ class _TeacherAttendancePageState extends State<TeacherAttendancePage> {
                         _pill('Leave $l'),
                         _pill('Half $h'),
                         _pill('Not marked $unmarked'),
+                        GestureDetector(
+                          onTap: () async {
+                            if (_dirty && !await _confirm('Discard changes?', 'You have unsaved attendance on this screen. Open Advance leave and lose it?', 'Discard')) return;
+                            if (!mounted) return;
+                            await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => AdvanceLeavePage(className: widget.className, section: widget.section, roster: _roster)));
+                            if (mounted) _load();
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.event_available_rounded, size: 14, color: Color(0xFF16A34A)),
+                                SizedBox(width: 5),
+                                Text('Advance leave', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF16A34A))),
+                              ],
+                            ),
+                          ),
+                        ),
                       ],
                     ),
                   ),
