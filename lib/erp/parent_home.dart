@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'parent_payments.dart';
 import 'parent_trips.dart';
 
 import 'change_password.dart';
@@ -455,6 +456,7 @@ class _ParentHomePageState extends State<ParentHomePage> {
                   onTap: () => _withChild((k) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ParentResultsPage(studentId: '${k['id']}', studentName: '${k['name']}'))))),
               _Menu('Chat', 'Message the school', Icons.forum_rounded, _teal, onTap: widget.onChat),
 _Menu('Trips', 'Trip details of your children', Icons.directions_bus_rounded, _teal, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ParentTripsPage()))),
+_Menu('Pay fee', 'Easypaisa, JazzCash, bank', Icons.account_balance_wallet_rounded, _teal, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ParentPaymentsPage()))),
               _Menu('Academics', 'Homework, syllabus and notes', Icons.school_rounded, _slate,
                   onTap: () => _withChild((k) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AcademicsPage(studentId: '${k['id']}', studentName: '${k['name']}'))))),
               _Menu('Complaints', _newComplaints > 0 ? '$_newComplaints new from school' : 'Send or view', Icons.report_problem_rounded, _orange, badge: _newComplaints, onTap: _openComplaints),
