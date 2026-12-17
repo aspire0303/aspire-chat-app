@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
+import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 
 import 'erp_api.dart';
+import 'receipt_reader.dart';
 import 'parent_common.dart';
 
 const _ink = Color(0xFF0F172A);
@@ -38,6 +41,9 @@ class _ParentPaymentsPageState extends State<ParentPaymentsPage> {
   String? _ok;
   String? _childId;
   String _method = 'easypaisa';
+  bool _scanning = false;
+  bool _scanWarn = false;
+  String? _scanMsg;
   final _amount = TextEditingController();
   final _txn = TextEditingController();
   final _note = TextEditingController();
@@ -115,6 +121,7 @@ class _ParentPaymentsPageState extends State<ParentPaymentsPage> {
       setState(() {
         _busy = false;
         _ok = 'Sent. The school will check your payment and approve it.';
+        _scanMsg = null;
       });
       await _load();
     } on ErpException catch (e) {
@@ -123,6 +130,82 @@ class _ParentPaymentsPageState extends State<ParentPaymentsPage> {
         _error = e.message;
         _busy = false;
       });
+    }
+  }
+
+  String? _pickMethod(String? hint) {
+    if (hint == null) return null;
+    for (final m in _asMaps(_info['methods'])) {
+      final s = '${m['key']} ${m['label']}'.toLowerCase().replaceAll(' ', '');
+      if (s.contains(hint)) return '${m['key']}';
+    }
+    return null;
+  }
+
+  // The parent picks a payment screenshot. The text is read on the phone and the form is filled in.
+  Future<void> _scan() async {
+    setState(() {
+      _scanning = true;
+      _scanWarn = false;
+      _scanMsg = null;
+      _error = null;
+      _ok = null;
+    });
+    TextRecognizer? rec;
+    try {
+      final r = await FilePicker.platform.pickFiles(type: FileType.image);
+      final path = (r == null || r.files.isEmpty) ? null : r.files.first.path;
+      if (path == null) {
+        if (mounted) setState(() => _scanning = false);
+        return;
+      }
+      rec = TextRecognizer(script: TextRecognitionScript.latin);
+      final text = (await rec.processImage(InputImage.fromFilePath(path))).text;
+      final f = readReceipt(text);
+      if (!mounted) return;
+      if (!f.found) {
+        setState(() {
+          _scanning = false;
+          _scanWarn = true;
+          _scanMsg = 'Could not read the payment details from this picture. Try a clearer screenshot or type them below.';
+        });
+        return;
+      }
+      String? matched;
+      for (final x in _asMaps(_info['methods'])) {
+        if (receiptMentionsAccount(text, '${x['number'] ?? ''}')) {
+          matched = '${x['key']}';
+          break;
+        }
+      }
+      final mk = matched ?? _pickMethod(f.methodHint);
+      final amount = f.amount;
+      final id = f.txnId;
+      final warn = <String>[];
+      if (amount == null) warn.add('Amount not found, please enter it.');
+      if (id == null) warn.add('Transaction ID not found, please enter it.');
+      if (id != null && _payments.any((p) => '${p['txnId']}'.toUpperCase() == id.toUpperCase())) {
+        warn.add('This transaction ID was already sent.');
+      }
+      if (matched == null) warn.add('The school account number was not found in this picture. Check that you paid the right account.');
+      final extra = warn.isEmpty ? '' : '\n' + warn.join('\n');
+      setState(() {
+        if (amount != null) _amount.text = amount == amount.roundToDouble() ? '${amount.round()}' : amount.toStringAsFixed(2);
+        if (id != null) _txn.text = id;
+        if (mk != null) _method = mk;
+        _scanning = false;
+        _scanWarn = warn.isNotEmpty;
+        _scanMsg = 'Filled in from your picture. Please check the amount and ID, then submit.' + extra;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _scanning = false;
+        _scanWarn = true;
+        _scanMsg = 'Could not read this picture. Please type the details below.';
+      });
+    } finally {
+      await rec?.close();
     }
   }
 
@@ -207,6 +290,14 @@ class _ParentPaymentsPageState extends State<ParentPaymentsPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text('2. Tell the school you paid', style: TextStyle(fontWeight: FontWeight.w800, color: _ink, fontSize: 15)),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: (_scanning || _busy) ? null : _scan,
+            icon: _scanning ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.image_search_rounded),
+            label: Text(_scanning ? 'Reading picture...' : 'Upload payment screenshot to fill in'),
+            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46), foregroundColor: _orange, side: const BorderSide(color: _orange)),
+          ),
+          if (_scanMsg != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_scanMsg!, style: TextStyle(fontSize: 12.5, color: _scanWarn ? _redC : _green, fontWeight: FontWeight.w700))),
           const SizedBox(height: 10),
           DropdownButtonFormField<String>(
             value: _childId,

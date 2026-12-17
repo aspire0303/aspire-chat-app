@@ -110,6 +110,9 @@ jobs:
           if [ -z "$SIGN_KEYSTORE_PATH" ]; then echo "Signing key missing."; exit 1; fi
           python3 ci/apply_signing.py
 
+      - name: Keep optional ML Kit classes from failing the release build
+        run: python3 ci/add_proguard.py
+
       - name: Apply the app logo
         run: |
           flutter pub get
