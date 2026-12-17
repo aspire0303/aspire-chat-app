@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'erp_api.dart';
 import 'notice_seen.dart';
+import 'push.dart';
 import 'parent_common.dart';
 
 const _ink = Color(0xFF0F172A);
@@ -24,12 +27,31 @@ class _ParentNoticesPageState extends State<ParentNoticesPage> {
   void initState() {
     super.initState();
     _load();
+    PushService.tick.addListener(_onPush);
+    _timer = Timer.periodic(const Duration(seconds: 15), (_) {
+      if (mounted) _load(silent: true);
+    });
   }
 
-  Future<void> _load() async {
+  Timer? _timer;
+
+  void _onPush() {
+    if (mounted) _load(silent: true);
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    PushService.tick.removeListener(_onPush);
+    super.dispose();
+  }
+
+  Future<void> _load({bool silent = false}) async {
     setState(() {
-      _loading = true;
-      _error = null;
+      if (!silent) {
+        _loading = true;
+        _error = null;
+      }
     });
     try {
       final d = await ParentApi.inbox();

@@ -1,4 +1,4 @@
-﻿import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -20,6 +20,7 @@ class _SeenObserver with WidgetsBindingObserver {
 class PushService {
   static bool _started = false;
   static bool _observing = false;
+  static final ValueNotifier<int> tick = ValueNotifier<int>(0);
   static void Function(String title, String body)? _onMessage;
 
   static Future<void> start({required void Function(String title, String body) onMessage}) async {
@@ -43,6 +44,7 @@ class PushService {
         if (n == null) return;
         SystemSound.play(SystemSoundType.alert);
         HapticFeedback.mediumImpact();
+        tick.value++;
         _onMessage?.call(n.title ?? 'Aspire', n.body ?? '');
         markSeen();
       });
