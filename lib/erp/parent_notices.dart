@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'erp_api.dart';
+import 'notice_seen.dart';
 import 'parent_common.dart';
 
 const _ink = Color(0xFF0F172A);
@@ -37,6 +38,7 @@ class _ParentNoticesPageState extends State<ParentNoticesPage> {
         _items = ((d['messages'] as List?) ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
         _loading = false;
       });
+      NoticeSeen.markAllSeen(_items);
     } on ErpException catch (e) {
       if (!mounted) return;
       setState(() {

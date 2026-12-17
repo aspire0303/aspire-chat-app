@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'campus_gate.dart';
+import '../widgets/card_style.dart';
 import 'trip_attendance.dart';
 import 'academics.dart';
 
@@ -367,7 +368,7 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
                 children: [
                   SizedBox(
                     width: w,
-                    child: _ManageTile('Fee collection', 'Collect, receipts, reports', Icons.payments_rounded, _green, () {
+                    child: _ManageTile('Fee collection', 'Collect, receipts, reports', Icons.payments_rounded, AppCards.fees, () {
                       var cid = '';
                       if (single) {
                         cid = '${cs[_sel]['id'] ?? ''}';
@@ -384,7 +385,7 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
                     width: w,
                     child: PendingPaymentsBlink(
                     campusId: cs.length == 1 ? '${cs[0]['id'] ?? ''}' : (single ? '${cs[_sel]['id'] ?? ''}' : ''),
-                    child: _ManageTile('Payments', 'Approve parent payments', Icons.verified_rounded, _green, () {
+                    child: _ManageTile('Payments', 'Approve parent payments', Icons.verified_rounded, AppCards.payments, () {
                       var cid = '';
                       if (single) {
                         cid = '${cs[_sel]['id'] ?? ''}';
@@ -399,7 +400,7 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
                   ),
                   SizedBox(
                     width: w,
-                    child: _ManageTile('Students', 'Search, profile, fees', Icons.school_rounded, _blue, () {
+                    child: _ManageTile('Students', 'Search, profile, fees', Icons.school_rounded, AppCards.students, () {
                       var cid = '';
                       if (single) {
                         cid = '${cs[_sel]['id'] ?? ''}';
@@ -412,12 +413,12 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
                       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => AdminStudentsPage(campusId: cid)));
                     }),
                   ),
-SizedBox(width: w, child: _ManageTile('Academics', 'View, add, edit', Icons.school_rounded, _amber, () { Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CampusGate(child: AcademicsPage()))); })),
-SizedBox(width: w, child: _ManageTile('Trip attendance', 'Track trip students', Icons.directions_bus_rounded, _teal, () { Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CampusGate(child: TripsPage()))); })),
-                  SizedBox(width: w, child: _ManageTile('Attendance', 'Mark and edit', Icons.fact_check_rounded, _purple, () { Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CampusGate(child: AdminAttendancePage()))); })),
-SizedBox(width: w, child: _ManageTile('Results', 'Weekly, monthly, semester', Icons.workspace_premium_rounded, const Color(0xFF16A34A), () { Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CampusGate(child: ResultsHubPage()))); })),
-SizedBox(width: w, child: _ManageTile('Public holiday', 'Mark all classes', Icons.celebration_rounded, _amber, () { showHolidayDialog(context); })),
-SizedBox(width: w, child: _ManageTile('Open Aspire ERP', 'Full web version', Icons.open_in_browser_rounded, _slate, () async { await launchUrl(Uri.parse(erpBaseUrl), mode: LaunchMode.externalApplication); })),
+SizedBox(width: w, child: _ManageTile('Academics', 'View, add, edit', Icons.school_rounded, AppCards.academics, () { Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CampusGate(child: AcademicsPage()))); })),
+SizedBox(width: w, child: _ManageTile('Trip attendance', 'Track trip students', Icons.directions_bus_rounded, AppCards.trips, () { Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CampusGate(child: TripsPage()))); })),
+                  SizedBox(width: w, child: _ManageTile('Attendance', 'Mark and edit', Icons.fact_check_rounded, AppCards.attendance, () { Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CampusGate(child: AdminAttendancePage()))); })),
+SizedBox(width: w, child: _ManageTile('Results', 'Weekly, monthly, semester', Icons.workspace_premium_rounded, AppCards.results, () { Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CampusGate(child: ResultsHubPage()))); })),
+SizedBox(width: w, child: _ManageTile('Public holiday', 'Mark all classes', Icons.celebration_rounded, AppCards.holiday, () { showHolidayDialog(context); })),
+SizedBox(width: w, child: _ManageTile('Open Aspire ERP', 'Full web version', Icons.open_in_browser_rounded, AppCards.webErp, () async { await launchUrl(Uri.parse(erpBaseUrl), mode: LaunchMode.externalApplication); })),
                 ],
               );
             },
@@ -892,8 +893,9 @@ class _ManageTile extends StatelessWidget {
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20),
-          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [color.withAlpha(215), color]),
-          boxShadow: [BoxShadow(color: color.withAlpha(110), blurRadius: 16, offset: const Offset(0, 9))],
+          gradient: cardGradient(color),
+          border: cardEdge(),
+          boxShadow: cardShadows(color),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

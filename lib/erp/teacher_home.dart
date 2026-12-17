@@ -3,6 +3,7 @@ import 'trip_attendance.dart';
 
 import 'change_password.dart';
 import 'charts.dart';
+import '../widgets/card_style.dart';
 import 'erp_api.dart';
 import 'teacher_attendance.dart';
 import 'teacher_marks.dart';
@@ -308,13 +309,13 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
                 badge: unmarked > 0 ? unmarked : 0,
                 onTap: _openAttendance,
               ),
-              _Menu('Marks Entry', 'Enter exam marks', Icons.edit_note_rounded, _blue, onTap: _openMarks),
-              _Menu('Evaluation', 'Enter evaluation marks', Icons.rule_rounded, _purple, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TeacherEvaluationPage()))),
-              _Menu('Results', 'Class results', Icons.workspace_premium_rounded, _amber, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TeacherResultsPage()))),
-              _Menu('Parent Chat', 'Message parents', Icons.forum_rounded, _teal, onTap: widget.onChat),
-              _Menu('Diary', 'Homework and classwork', Icons.menu_book_rounded, _slate, onTap: _openDiary),
-_Menu('Trip attendance', 'Track trip students', Icons.directions_bus_rounded, _purple, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TripsPage()))),
-        _Menu('Academics', 'Homework, syllabus and notes', Icons.school_rounded, _slate, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AcademicsPage()))),
+              _Menu('Marks Entry', 'Enter exam marks', Icons.edit_note_rounded, AppCards.marks, onTap: _openMarks),
+              _Menu('Evaluation', 'Enter evaluation marks', Icons.rule_rounded, AppCards.evaluation, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TeacherEvaluationPage()))),
+              _Menu('Results', 'Class results', Icons.workspace_premium_rounded, AppCards.results, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TeacherResultsPage()))),
+              _Menu('Parent Chat', 'Message parents', Icons.forum_rounded, AppCards.chat, onTap: widget.onChat),
+              _Menu('Diary', 'Homework and classwork', Icons.menu_book_rounded, AppCards.diary, onTap: _openDiary),
+_Menu('Trip attendance', 'Track trip students', Icons.directions_bus_rounded, AppCards.trips, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TripsPage()))),
+        _Menu('Academics', 'Homework, syllabus and notes', Icons.school_rounded, AppCards.academics, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AcademicsPage()))),
               const StaffInboxTile(kind: 'complaints'),
               const StaffInboxTile(kind: 'leave'),
             ];
@@ -717,8 +718,9 @@ class _Menu extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20),
-          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [lighten(color, 0.22), color, darken(color, 0.22)]),
-          boxShadow: [BoxShadow(color: color.withAlpha(110), blurRadius: 16, offset: const Offset(0, 9))],
+          gradient: cardGradient(color),
+          border: cardEdge(),
+          boxShadow: cardShadows(color),
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(20),

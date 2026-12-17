@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import '../widgets/blink_alert.dart';
+import '../widgets/card_style.dart';
 import 'campus_gate.dart';
 
 import 'charts.dart' show lighten, darken;
@@ -209,7 +210,7 @@ class _StaffInboxTileState extends State<StaffInboxTile> {
 
   @override
   Widget build(BuildContext context) {
-    final color = _isLeave ? _teal : _orange;
+    final color = _isLeave ? AppCards.leave : AppCards.complaints;
     final icon = _isLeave ? Icons.event_busy_rounded : Icons.report_problem_rounded;
     final label = _isLeave ? 'Leave' : 'Complaints';
     final sub = _isLeave
@@ -226,7 +227,7 @@ class _StaffInboxTileState extends State<StaffInboxTile> {
           return Container(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(20),
-              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [lighten(color, 0.22), color, darken(color, 0.22)]),
+              gradient: cardGradient(color),
               boxShadow: [BoxShadow(color: glow, blurRadius: 16 + 14 * t, offset: const Offset(0, 9))],
             ),
             foregroundDecoration: BoxDecoration(

@@ -15,6 +15,8 @@ import 'parent_fees.dart';
 import 'parent_leave.dart';
 import 'parent_notices.dart';
 import '../widgets/blink_alert.dart';
+import '../widgets/card_style.dart';
+import 'notice_seen.dart';
 import 'parent_results.dart';
 import 'school_api.dart';
 import 'student_photo.dart';
@@ -90,7 +92,8 @@ class _ParentHomePageState extends State<ParentHomePage> {
       var unread = 0;
       try {
         final inbox = await ParentApi.inbox();
-        unread = _n(inbox['unread']);
+        final msgs = asMaps(inbox['messages']);
+        unread = msgs.isEmpty ? _n(inbox['unread']) : await NoticeSeen.unreadCount(msgs);
       } on ErpException catch (_) {
         unread = 0;
       }
@@ -421,13 +424,13 @@ class _ParentHomePageState extends State<ParentHomePage> {
             _Stat('Children', '${kids.length}', Icons.groups_rounded, _blue, sub: 'linked'),
             _Stat('Fees due', haveFees ? rs(_totalDue) : _dash, Icons.payments_rounded, _amber, sub: 'family total'),
             _Stat('Children unpaid', haveFees ? '$_owing' : _dash, Icons.warning_amber_rounded, _purple, sub: 'with dues'),
-            _Stat('Notices', '$_unread', Icons.notifications_rounded, _orange, sub: 'unread'),
+            _Stat('Notices', '$_unread', Icons.notifications_rounded, AppCards.notices, sub: 'unread'),
           ]
         : <Widget>[
             _Stat('Class', '${kid['className']}', Icons.class_rounded, _blue, sub: '${kid['name']}'),
             _Stat('Attendance', pct == null ? _dash : '$pct%', Icons.fact_check_rounded, _green, sub: 'overall'),
             _Stat('This month', 'P ${_n(ms['present'])} $_dot A ${_n(ms['absent'])}', Icons.calendar_month_rounded, _purple, sub: 'present $_dot absent'),
-            _Stat('Notices', '$_unread', Icons.notifications_rounded, _orange, sub: 'unread'),
+            _Stat('Notices', '$_unread', Icons.notifications_rounded, AppCards.notices, sub: 'unread'),
           ];
     final teacher = kid == null ? '' : '${kid['classTeacher'] ?? ''}';
     final menuSub = kid == null ? 'For all children' : (teacher.isEmpty ? 'For ${kid['name']}' : 'For ${kid['name']} - Teacher: $teacher');
@@ -449,19 +452,19 @@ class _ParentHomePageState extends State<ParentHomePage> {
           builder: (context, box) {
             final w = (box.maxWidth - 12) / 2;
             final items = <Widget>[
-              _Menu('Attendance', 'Calendar and counts', Icons.fact_check_rounded, _green, onTap: () => _withChild(_openAttendance)),
-              _Menu('Notices', _unread > 0 ? '$_unread unread' : 'From the school', Icons.notifications_rounded, _blue, badge: _unread, onTap: _openNotices),
-              _Menu('Fees', kid == null ? 'All children' : 'Balance and payments', Icons.payments_rounded, _amber, onTap: _openFees),
-              _Menu('Results', 'Published exams', Icons.workspace_premium_rounded, _purple,
+              _Menu('Attendance', 'Calendar and counts', Icons.fact_check_rounded, AppCards.attendance, onTap: () => _withChild(_openAttendance)),
+              _Menu('Notices', _unread > 0 ? '$_unread unread' : 'From the school', Icons.notifications_rounded, AppCards.notices, badge: _unread, blinkCard: _unread > 0, onTap: _openNotices),
+              _Menu('Fees', kid == null ? 'All children' : 'Balance and payments', Icons.payments_rounded, AppCards.fees, onTap: _openFees),
+              _Menu('Results', 'Published exams', Icons.workspace_premium_rounded, AppCards.results,
                   onTap: () => _withChild((k) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ParentResultsPage(studentId: '${k['id']}', studentName: '${k['name']}'))))),
-              _Menu('Chat', 'Message the school', Icons.forum_rounded, _teal, onTap: widget.onChat),
-_Menu('Trips', 'Trip details of your children', Icons.directions_bus_rounded, _teal, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ParentTripsPage()))),
-_Menu('Pay fee', 'Easypaisa, JazzCash, bank', Icons.account_balance_wallet_rounded, _teal, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ParentPaymentsPage()))),
-              _Menu('Academics', 'Homework, syllabus and notes', Icons.school_rounded, _slate,
+              _Menu('Chat', 'Message the school', Icons.forum_rounded, AppCards.chat, onTap: widget.onChat),
+_Menu('Trips', 'Trip details of your children', Icons.directions_bus_rounded, AppCards.trips, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ParentTripsPage()))),
+_Menu('Pay fee', 'Easypaisa, JazzCash, bank', Icons.account_balance_wallet_rounded, AppCards.payments, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ParentPaymentsPage()))),
+              _Menu('Academics', 'Homework, syllabus and notes', Icons.school_rounded, AppCards.academics,
                   onTap: () => _withChild((k) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AcademicsPage(studentId: '${k['id']}', studentName: '${k['name']}'))))),
-              _Menu('Complaints', _newComplaints > 0 ? '$_newComplaints new from school' : 'Send or view', Icons.report_problem_rounded, _orange, badge: _newComplaints, onTap: _openComplaints),
-              _Menu('Leave', _leavePending > 0 ? '$_leavePending pending' : 'Apply for leave', Icons.event_busy_rounded, _teal, onTap: _openLeave),
-              _Menu('Academics', 'Coming soon', Icons.school_rounded, _slate, tag: 'Soon', onTap: () => _soon('Academics')),
+              _Menu('Complaints', _newComplaints > 0 ? '$_newComplaints new from school' : 'Send or view', Icons.report_problem_rounded, AppCards.complaints, badge: _newComplaints, onTap: _openComplaints),
+              _Menu('Leave', _leavePending > 0 ? '$_leavePending pending' : 'Apply for leave', Icons.event_busy_rounded, AppCards.leave, onTap: _openLeave),
+              _Menu('Academics', 'Coming soon', Icons.school_rounded, AppCards.academics, tag: 'Soon', onTap: () => _soon('Academics')),
             ];
             return Wrap(spacing: 12, runSpacing: 12, children: [for (final c in items) SizedBox(width: w, child: c)]);
           },
@@ -588,7 +591,8 @@ class _Card extends StatelessWidget {
 }
 
 class _Menu extends StatelessWidget {
-  const _Menu(this.label, this.sub, this.icon, this.color, {required this.onTap, this.badge = 0, this.tag});
+  const _Menu(this.label, this.sub, this.icon, this.color, {required this.onTap, this.badge = 0, this.tag, this.blinkCard = false});
+  final bool blinkCard;
   final String label;
   final String sub;
   final IconData icon;
@@ -600,13 +604,14 @@ class _Menu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pill = tag ?? (badge > 0 ? '$badge' : null);
-    return GestureDetector(
+    return _Blink(active: blinkCard, child: GestureDetector(
       onTap: onTap,
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20),
-          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [lighten(color, 0.22), color, darken(color, 0.22)]),
-          boxShadow: [BoxShadow(color: color.withAlpha(110), blurRadius: 16, offset: const Offset(0, 9))],
+          gradient: cardGradient(color),
+          border: cardEdge(),
+          boxShadow: cardShadows(color),
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(20),
@@ -639,7 +644,7 @@ class _Menu extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 }
 

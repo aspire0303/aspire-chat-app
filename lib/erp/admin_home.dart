@@ -7,6 +7,7 @@ import 'admin_attendance.dart' show AdminAttendancePage;
 
 import 'change_password.dart';
 import 'charts.dart' show lighten, darken;
+import '../widgets/card_style.dart';
 import 'erp_api.dart';
 import 'school_api.dart';
 import 'owner_dashboard.dart' show OwnerDashboardPage;
@@ -193,15 +194,15 @@ class _AdminHomePageState extends State<AdminHomePage> {
                         final items = <Widget>[
                           StaffInboxTile(key: ValueKey('c$_tick'), kind: 'complaints'),
                           StaffInboxTile(key: ValueKey('l$_tick'), kind: 'leave'),
-                          _Menu('Campus data', 'Students, staff, fees, attendance', Icons.insights_rounded, _purple, onTap: _openCampusData),
-                            _Menu('Fee collection', 'Collect, receipts, reports', Icons.payments_rounded, _green, onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AdminFeesPage()))),
-PendingPaymentsBlink(child: _Menu('Payments', 'Approve parent payments', Icons.payments_rounded, _green, onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const StaffPaymentsPage())))),
-_Menu('Academics', 'View, add, edit', Icons.school_rounded, _amber, onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AcademicsPage()))),
-_Menu('Trip attendance', 'Track trip students', Icons.directions_bus_rounded, _teal, onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const TripsPage()))),
-                          _Menu('Results', 'Weekly, monthly, semester', Icons.workspace_premium_rounded, _green, onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ResultsHubPage()))),
-                          _Menu('Attendance', 'Mark and advance leave', Icons.fact_check_rounded, _purple, onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AdminAttendancePage()))),
-                          _Menu('Students', 'Search, profile, fees', Icons.school_rounded, _blue, onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AdminStudentsPage()))),
-                          _Menu('Chat', 'Message parents', Icons.forum_rounded, _blue, onTap: widget.onChat),
+                          _Menu('Campus data', 'Students, staff, fees, attendance', Icons.insights_rounded, AppCards.campusData, onTap: _openCampusData),
+                            _Menu('Fee collection', 'Collect, receipts, reports', Icons.payments_rounded, AppCards.fees, onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AdminFeesPage()))),
+PendingPaymentsBlink(child: _Menu('Payments', 'Approve parent payments', Icons.payments_rounded, AppCards.payments, onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const StaffPaymentsPage())))),
+_Menu('Academics', 'View, add, edit', Icons.school_rounded, AppCards.academics, onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AcademicsPage()))),
+_Menu('Trip attendance', 'Track trip students', Icons.directions_bus_rounded, AppCards.trips, onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const TripsPage()))),
+                          _Menu('Results', 'Weekly, monthly, semester', Icons.workspace_premium_rounded, AppCards.results, onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ResultsHubPage()))),
+                          _Menu('Attendance', 'Mark and advance leave', Icons.fact_check_rounded, AppCards.attendance, onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AdminAttendancePage()))),
+                          _Menu('Students', 'Search, profile, fees', Icons.school_rounded, AppCards.students, onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AdminStudentsPage()))),
+                          _Menu('Chat', 'Message parents', Icons.forum_rounded, AppCards.chat, onTap: widget.onChat),
                         ];
                         return Wrap(spacing: 12, runSpacing: 12, children: [for (final c in items) SizedBox(width: w, child: c)]);
                       },
@@ -279,8 +280,9 @@ class _Menu extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20),
-          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [lighten(color, 0.22), color, darken(color, 0.22)]),
-          boxShadow: [BoxShadow(color: color.withAlpha(110), blurRadius: 16, offset: const Offset(0, 9))],
+          gradient: cardGradient(color),
+          border: cardEdge(),
+          boxShadow: cardShadows(color),
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(20),
