@@ -7,6 +7,7 @@ import 'charts.dart';
 import 'erp_api.dart';
 import 'staff_inbox.dart';
 import 'admin_fees.dart' show AdminFeesPage;
+import 'staff_payments.dart' show StaffPaymentsPage, PendingPaymentsBlink;
 import 'admin_students.dart' show AdminStudentsPage;
 import 'admin_attendance.dart' show AdminAttendancePage;
 import 'results_hub.dart';
@@ -378,6 +379,23 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
                       }
                       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => AdminFeesPage(campusId: cid)));
                     }),
+                  ),
+                  SizedBox(
+                    width: w,
+                    child: PendingPaymentsBlink(
+                    campusId: cs.length == 1 ? '${cs[0]['id'] ?? ''}' : (single ? '${cs[_sel]['id'] ?? ''}' : ''),
+                    child: _ManageTile('Payments', 'Approve parent payments', Icons.verified_rounded, _green, () {
+                      var cid = '';
+                      if (single) {
+                        cid = '${cs[_sel]['id'] ?? ''}';
+                      } else if (cs.length == 1) {
+                        cid = '${cs[0]['id'] ?? ''}';
+                      } else if (cs.length > 1) {
+                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Choose a campus at the top first.')));
+                        return;
+                      }
+                      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => StaffPaymentsPage(campusId: cid)));
+                    })),
                   ),
                   SizedBox(
                     width: w,

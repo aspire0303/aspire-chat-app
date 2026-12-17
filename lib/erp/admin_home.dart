@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'staff_payments.dart';
+import 'staff_payments.dart' show StaffPaymentsPage, PendingPaymentsBlink;
 import 'trip_attendance.dart';
 import 'academics.dart';
 import 'results_hub.dart';
@@ -195,7 +195,7 @@ class _AdminHomePageState extends State<AdminHomePage> {
                           StaffInboxTile(key: ValueKey('l$_tick'), kind: 'leave'),
                           _Menu('Campus data', 'Students, staff, fees, attendance', Icons.insights_rounded, _purple, onTap: _openCampusData),
                             _Menu('Fee collection', 'Collect, receipts, reports', Icons.payments_rounded, _green, onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AdminFeesPage()))),
-_Menu('Payments', 'Approve parent payments', Icons.payments_rounded, _green, onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const StaffPaymentsPage()))),
+PendingPaymentsBlink(child: _Menu('Payments', 'Approve parent payments', Icons.payments_rounded, _green, onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const StaffPaymentsPage())))),
 _Menu('Academics', 'View, add, edit', Icons.school_rounded, _amber, onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AcademicsPage()))),
 _Menu('Trip attendance', 'Track trip students', Icons.directions_bus_rounded, _teal, onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const TripsPage()))),
                           _Menu('Results', 'Weekly, monthly, semester', Icons.workspace_premium_rounded, _green, onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ResultsHubPage()))),

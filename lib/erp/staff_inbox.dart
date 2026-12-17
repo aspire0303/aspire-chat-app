@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../widgets/blink_alert.dart';
 import 'campus_gate.dart';
 
 import 'charts.dart' show lighten, darken;
@@ -156,10 +157,10 @@ class StaffInboxTile extends StatefulWidget {
   State<StaffInboxTile> createState() => _StaffInboxTileState();
 }
 
-class _StaffInboxTileState extends State<StaffInboxTile> with SingleTickerProviderStateMixin {
-  late final AnimationController _blink = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
+class _StaffInboxTileState extends State<StaffInboxTile> {
   Timer? _timer;
   int _count = 0;
+  bool _clockOn = false;
 
   bool get _isLeave => widget.kind == 'leave';
 
@@ -173,7 +174,7 @@ class _StaffInboxTileState extends State<StaffInboxTile> with SingleTickerProvid
   @override
   void dispose() {
     _timer?.cancel();
-    _blink.dispose();
+    if (_clockOn) BlinkClock.release();
     super.dispose();
   }
 
@@ -192,11 +193,12 @@ class _StaffInboxTileState extends State<StaffInboxTile> with SingleTickerProvid
     }
     if (!mounted) return;
     setState(() => _count = n);
-    if (_isLeave && n > 0) {
-      if (!_blink.isAnimating) _blink.repeat(reverse: true);
-    } else {
-      _blink.stop();
-      _blink.value = 0;
+    if (n > 0 && !_clockOn) {
+      BlinkClock.acquire();
+      _clockOn = true;
+    } else if (n == 0 && _clockOn) {
+      BlinkClock.release();
+      _clockOn = false;
     }
   }
 
@@ -213,13 +215,13 @@ class _StaffInboxTileState extends State<StaffInboxTile> with SingleTickerProvid
     final sub = _isLeave
         ? (_count > 0 ? '$_count waiting for you' : 'Student leave requests')
         : (_count > 0 ? '$_count from parents' : 'Send or view');
-    final blinking = _isLeave && _count > 0;
+    final blinking = _count > 0;
     return GestureDetector(
       onTap: _open,
-      child: AnimatedBuilder(
-        animation: _blink,
-        builder: (context, _) {
-          final t = blinking ? _blink.value : 0.0;
+      child: ValueListenableBuilder<bool>(
+        valueListenable: BlinkClock.on,
+        builder: (context, on, _) {
+          final t = blinking && on ? 1.0 : 0.0;
           final glow = Color.lerp(color.withAlpha(110), _red.withAlpha(230), t)!;
           return Container(
             decoration: BoxDecoration(

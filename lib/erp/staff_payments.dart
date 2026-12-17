@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'dart:async';
+
+import '../widgets/blink_alert.dart';
 import 'erp_api.dart';
 import 'parent_common.dart';
 
@@ -195,4 +198,52 @@ class _StaffPaymentsPageState extends State<StaffPaymentsPage> {
       ),
     );
   }
+}
+
+/// Wrap the Payments tile: it blinks (shared blink speed) while any parent payment waits for approval.
+class PendingPaymentsBlink extends StatefulWidget {
+  const PendingPaymentsBlink({super.key, required this.child, this.campusId = ''});
+  final Widget child;
+  final String campusId;
+
+  @override
+  State<PendingPaymentsBlink> createState() => _PendingPaymentsBlinkState();
+}
+
+class _PendingPaymentsBlinkState extends State<PendingPaymentsBlink> {
+  Timer? _timer;
+  bool _pending = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _check();
+    _timer = Timer.periodic(const Duration(seconds: 20), (_) => _check());
+  }
+
+  @override
+  void didUpdateWidget(covariant PendingPaymentsBlink old) {
+    super.didUpdateWidget(old);
+    if (old.campusId != widget.campusId) _check();
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _check() async {
+    try {
+      final q = widget.campusId.isEmpty ? '' : '?campus=${Uri.encodeQueryComponent(widget.campusId)}';
+      final d = await ErpApi.getJson('/api/mobile/payments$q');
+      final any = _asMaps(d['payments']).any((p) => '${p['status']}' != 'approved' && '${p['status']}' != 'rejected');
+      if (mounted && any != _pending) setState(() => _pending = any);
+    } catch (_) {
+      // silent: the next check tries again
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => BlinkAlert(active: _pending, child: widget.child);
 }
