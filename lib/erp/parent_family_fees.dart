@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'erp_api.dart';
 import 'parent_common.dart';
 import 'parent_fees.dart';
+import 'parent_payments.dart';
 import 'school_api.dart';
 
 const _ink = Color(0xFF0F172A);
@@ -66,14 +67,29 @@ class _ParentFamilyFeesPageState extends State<ParentFamilyFeesPage> {
     final owing = numOf(_d?['owing']).round();
     final unpaid = due > 0;
     final color = unpaid ? _red : _green;
-    return _box(Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return _box(Row(
       children: [
-        Text(unpaid ? 'Family fees unpaid' : 'Fee paid', style: const TextStyle(color: _muted, fontWeight: FontWeight.w700)),
-        const SizedBox(height: 4),
-        Text(unpaid ? rs(due) : 'No dues', style: TextStyle(color: color, fontSize: 28, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 6),
-        Text(unpaid ? '$owing ${owing == 1 ? 'child owes' : 'children owe'}' : 'All children are paid', style: const TextStyle(color: _muted, fontSize: 12.5)),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(unpaid ? 'Family fees unpaid' : 'Fee paid', style: const TextStyle(color: _muted, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 4),
+              FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(unpaid ? rs(due) : 'No dues', style: TextStyle(color: color, fontSize: 28, fontWeight: FontWeight.w800))),
+              const SizedBox(height: 6),
+              Text(unpaid ? '$owing ${owing == 1 ? 'child owes' : 'children owe'}' : 'All children are paid', style: const TextStyle(color: _muted, fontSize: 12.5)),
+            ],
+          ),
+        ),
+        if (unpaid) ...[
+          const SizedBox(width: 10),
+          FilledButton.icon(
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ParentPaymentsPage())),
+            style: FilledButton.styleFrom(backgroundColor: _green, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16), shape: const StadiumBorder(), elevation: 3),
+            icon: const Icon(Icons.payments_rounded, size: 22),
+            label: const Text('Pay now', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+          ),
+        ],
       ],
     ));
   }
