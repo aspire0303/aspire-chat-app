@@ -9,7 +9,6 @@ import 'parent_common.dart';
 import 'parent_complaints.dart';
 import 'parent_diary.dart';
 import 'academics.dart';
-import 'parent_payments.dart';
 import 'parent_family_fees.dart';
 import 'parent_fees.dart';
 import 'parent_leave.dart';
@@ -383,6 +382,7 @@ class _ParentHomePageState extends State<ParentHomePage> {
                   ],
                 ),
               ),
+              if (unpaid) GestureDetector(onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ParentFamilyFeesPage())), child: Container(margin: const EdgeInsets.only(right: 6), padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)), child: Text('Pay now', style: TextStyle(color: c, fontWeight: FontWeight.w800, fontSize: 12)))),
               const Icon(Icons.chevron_right_rounded, color: Colors.white),
             ],
           ),
@@ -454,7 +454,7 @@ class _ParentHomePageState extends State<ParentHomePage> {
             final items = <Widget>[
               _Menu('Attendance', 'Calendar and counts', Icons.fact_check_rounded, AppCards.attendance, onTap: () => _withChild(_openAttendance)),
               _Menu('Notices', _unread > 0 ? '$_unread unread' : 'From the school', Icons.notifications_rounded, AppCards.notices, badge: _unread, blinkCard: _unread > 0, onTap: _openNotices),
-              _Menu('Fees', kid == null ? 'All children' : 'Balance and payments', Icons.payments_rounded, AppCards.fees, tag: 'Pay fee', onTag: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ParentPaymentsPage())), onTap: _openFees),
+              _Menu('Fees', kid == null ? 'All children' : 'Balance and payments', Icons.payments_rounded, AppCards.fees, onTap: _openFees),
               _Menu('Results', 'Published exams', Icons.workspace_premium_rounded, AppCards.results,
                   onTap: () => _withChild((k) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ParentResultsPage(studentId: '${k['id']}', studentName: '${k['name']}'))))),
               _Menu('Chat', 'Message the school', Icons.forum_rounded, AppCards.chat, onTap: widget.onChat),
