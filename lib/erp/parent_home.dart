@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'parent_payments.dart';
 import 'parent_trips.dart';
 
 import 'change_password.dart';
@@ -10,6 +9,7 @@ import 'parent_common.dart';
 import 'parent_complaints.dart';
 import 'parent_diary.dart';
 import 'academics.dart';
+import 'parent_payments.dart';
 import 'parent_family_fees.dart';
 import 'parent_fees.dart';
 import 'parent_leave.dart';
@@ -454,17 +454,15 @@ class _ParentHomePageState extends State<ParentHomePage> {
             final items = <Widget>[
               _Menu('Attendance', 'Calendar and counts', Icons.fact_check_rounded, AppCards.attendance, onTap: () => _withChild(_openAttendance)),
               _Menu('Notices', _unread > 0 ? '$_unread unread' : 'From the school', Icons.notifications_rounded, AppCards.notices, badge: _unread, blinkCard: _unread > 0, onTap: _openNotices),
-              _Menu('Fees', kid == null ? 'All children' : 'Balance and payments', Icons.payments_rounded, AppCards.fees, onTap: _openFees),
+              _Menu('Fees', kid == null ? 'All children' : 'Balance and payments', Icons.payments_rounded, AppCards.fees, tag: 'Pay fee', onTag: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ParentPaymentsPage())), onTap: _openFees),
               _Menu('Results', 'Published exams', Icons.workspace_premium_rounded, AppCards.results,
                   onTap: () => _withChild((k) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ParentResultsPage(studentId: '${k['id']}', studentName: '${k['name']}'))))),
               _Menu('Chat', 'Message the school', Icons.forum_rounded, AppCards.chat, onTap: widget.onChat),
 _Menu('Trips', 'Trip details of your children', Icons.directions_bus_rounded, AppCards.trips, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ParentTripsPage()))),
-_Menu('Pay fee', 'Easypaisa, JazzCash, bank', Icons.account_balance_wallet_rounded, AppCards.payments, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ParentPaymentsPage()))),
               _Menu('Academics', 'Homework, syllabus and notes', Icons.school_rounded, AppCards.academics,
                   onTap: () => _withChild((k) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AcademicsPage(studentId: '${k['id']}', studentName: '${k['name']}'))))),
               _Menu('Complaints', _newComplaints > 0 ? '$_newComplaints new from school' : 'Send or view', Icons.report_problem_rounded, AppCards.complaints, badge: _newComplaints, onTap: _openComplaints),
               _Menu('Leave', _leavePending > 0 ? '$_leavePending pending' : 'Apply for leave', Icons.event_busy_rounded, AppCards.leave, onTap: _openLeave),
-              _Menu('Academics', 'Coming soon', Icons.school_rounded, AppCards.academics, tag: 'Soon', onTap: () => _soon('Academics')),
             ];
             return Wrap(spacing: 12, runSpacing: 12, children: [for (final c in items) SizedBox(width: w, child: c)]);
           },
@@ -591,8 +589,8 @@ class _Card extends StatelessWidget {
 }
 
 class _Menu extends StatelessWidget {
-  const _Menu(this.label, this.sub, this.icon, this.color, {required this.onTap, this.badge = 0, this.tag, this.blinkCard = false});
-  final bool blinkCard;
+  const _Menu(this.label, this.sub, this.icon, this.color, {required this.onTap, this.badge = 0, this.tag, this.blinkCard = false, this.onTag});
+  final bool blinkCard; final VoidCallback? onTag;
   final String label;
   final String sub;
   final IconData icon;
@@ -627,11 +625,11 @@ class _Menu extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Icon(icon, color: Colors.white, size: 26),
-                        if (pill != null) _Blink(active: badge > 0, child: Container(
+                        if (pill != null) _Blink(active: badge > 0 || onTag != null, child: GestureDetector(onTap: onTag, child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                             decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
                             child: Text(pill, style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 11)),
-                          )),
+                          ))),
                       ],
                     ),
                     const SizedBox(height: 12),
