@@ -169,7 +169,7 @@ class _StaffInboxTileState extends State<StaffInboxTile> {
   void initState() {
     super.initState();
     _refresh();
-    _timer = Timer.periodic(const Duration(seconds: 60), (_) => _refresh());
+    _timer = Timer.periodic(const Duration(seconds: 15), (_) => _refresh());
   }
 
   @override

@@ -36,7 +36,7 @@ class _RootRouterState extends State<RootRouter> {
       _loading = false;
     });
     if (s != null) {
-      PushService.start(onMessage: _pushToast);
+      PushService.start(onMessage: _pushToast, onDenied: _notifyDenied);
       SessionKeeper.renew().then((r) {
         if (r == RenewResult.rejected && mounted) setState(() => _s = null);
       });
@@ -47,6 +47,27 @@ class _RootRouterState extends State<RootRouter> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(body.isEmpty ? title : '$title: $body'), duration: const Duration(seconds: 4)),
+    );
+  }
+
+  void _notifyDenied() {
+    if (!mounted) return;
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Turn on notifications'),
+        content: const Text('Notifications are off for Aspire, so you will not hear leave, result or fee alerts. Turn them on in settings.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Not now')),
+          TextButton(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              PushService.openSettings();
+            },
+            child: const Text('Open settings'),
+          ),
+        ],
+      ),
     );
   }
 

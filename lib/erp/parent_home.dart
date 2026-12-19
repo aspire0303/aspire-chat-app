@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'parent_trips.dart';
 
 import 'change_password.dart';
@@ -52,6 +53,8 @@ class _ParentHomePageState extends State<ParentHomePage> {
   int _unread = 0;
   int _newComplaints = 0;
   int _leavePending = 0;
+  int _leaveNew = 0;
+  List<String> _leaveDecided = <String>[];
   int _sel = -1; // -1 = all children
   String? _error;
   bool _loading = true;
@@ -110,9 +113,15 @@ class _ParentHomePageState extends State<ParentHomePage> {
         newComplaints = 0;
       }
       var leavePending = 0;
+      var leaveNew = 0;
+      var leaveDecided = <String>[];
       try {
         final l = await SchoolApi.leave();
         leavePending = _n(l['pending']);
+        leaveDecided = asMaps(l['requests']).where((r) => '${r['status']}' == 'approved' || '${r['status']}' == 'rejected').map((r) => '${r['id']}:${r['status']}').toList();
+        final prefs = await SharedPreferences.getInstance();
+        final seenList = prefs.getStringList('parent_leave_seen');
+        if (seenList == null) { await prefs.setStringList('parent_leave_seen', leaveDecided); } else { leaveNew = leaveDecided.where((k) => !seenList.contains(k)).length; }
       } on ErpException catch (_) {
         leavePending = 0;
       }
@@ -124,6 +133,8 @@ class _ParentHomePageState extends State<ParentHomePage> {
         _unread = unread;
         _newComplaints = newComplaints;
         _leavePending = leavePending;
+        _leaveNew = leaveNew;
+        _leaveDecided = leaveDecided;
         _loading = false;
         if (count == 0) {
           _sel = -1;
@@ -185,6 +196,9 @@ class _ParentHomePageState extends State<ParentHomePage> {
   }
 
   Future<void> _openLeave() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList('parent_leave_seen', _leaveDecided);
+    if (mounted) setState(() => _leaveNew = 0);
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ParentLeavePage()));
     if (mounted) _load();
   }
@@ -462,7 +476,7 @@ _Menu('Trips', 'Trip details of your children', Icons.directions_bus_rounded, Ap
               _Menu('Academics', 'Homework, syllabus and notes', Icons.school_rounded, AppCards.academics,
                   onTap: () => _withChild((k) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AcademicsPage(studentId: '${k['id']}', studentName: '${k['name']}'))))),
               _Menu('Complaints', _newComplaints > 0 ? '$_newComplaints new from school' : 'Send or view', Icons.report_problem_rounded, AppCards.complaints, badge: _newComplaints, onTap: _openComplaints),
-              _Menu('Leave', _leavePending > 0 ? '$_leavePending pending' : 'Apply for leave', Icons.event_busy_rounded, AppCards.leave, onTap: _openLeave),
+              _Menu('Leave', _leaveNew > 0 ? '$_leaveNew new decision' : (_leavePending > 0 ? '$_leavePending pending' : 'Apply for leave'), Icons.event_busy_rounded, AppCards.leave, badge: _leaveNew, blinkCard: _leaveNew > 0, onTap: _openLeave),
             ];
             return Wrap(spacing: 12, runSpacing: 12, children: [for (final c in items) SizedBox(width: w, child: c)]);
           },

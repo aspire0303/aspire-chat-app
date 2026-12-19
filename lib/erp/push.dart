@@ -22,8 +22,25 @@ class PushService {
   static bool _observing = false;
   static final ValueNotifier<int> tick = ValueNotifier<int>(0);
   static void Function(String title, String body)? _onMessage;
+  static const MethodChannel _native = MethodChannel('aspire/notify');
 
-  static Future<void> start({required void Function(String title, String body) onMessage}) async {
+  // Plays the phone's notification tone when a push arrives while the app is open.
+  static Future<void> _tone() async {
+    try {
+      await _native.invokeMethod('tone');
+    } catch (_) {
+      SystemSound.play(SystemSoundType.alert);
+    }
+  }
+
+  // Opens this app's notification settings, so a user who refused can turn them on.
+  static Future<void> openSettings() async {
+    try {
+      await _native.invokeMethod('settings');
+    } catch (_) {}
+  }
+
+  static Future<void> start({required void Function(String title, String body) onMessage, void Function()? onDenied}) async {
     _onMessage = onMessage;
     if (!_observing) {
       _observing = true;
@@ -38,11 +55,12 @@ class PushService {
     try {
       if (Firebase.apps.isEmpty) await Firebase.initializeApp(options: aspireFirebaseOptions);
       final fm = FirebaseMessaging.instance;
-      await fm.requestPermission(alert: true, badge: true, sound: true);
+      final perm = await fm.requestPermission(alert: true, badge: true, sound: true);
+      if (perm.authorizationStatus == AuthorizationStatus.denied) onDenied?.call();
       FirebaseMessaging.onMessage.listen((m) {
         final n = m.notification;
         if (n == null) return;
-        SystemSound.play(SystemSoundType.alert);
+        _tone();
         HapticFeedback.mediumImpact();
         tick.value++;
         _onMessage?.call(n.title ?? 'Aspire', n.body ?? '');
