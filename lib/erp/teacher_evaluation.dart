@@ -46,6 +46,8 @@ class _TeacherEvaluationPageState extends State<TeacherEvaluationPage> {
   final Map<String, String> _max = {};
   int _gen = 0;
   String _q = '';
+  String _active = '';
+  final Map<String, GlobalKey> _rowKeys = {};
 
   @override
   void initState() {
@@ -240,52 +242,117 @@ class _TeacherEvaluationPageState extends State<TeacherEvaluationPage> {
         ),
       );
 
-  Widget _row(Map<String, dynamic> r) {
+  void _pick(String sid, int n, List<Map<String, dynamic>> shown) {
+    final v = _vals.putIfAbsent(sid, () => <String, String>{});
+    if ((v[_cat] ?? '') == '$n') {
+      setState(() {
+        v[_cat] = '';
+        _active = sid;
+      });
+      return;
+    }
+    v[_cat] = '$n';
+    var next = '';
+    var seen = false;
+    for (final r in shown) {
+      final id = '${r['studentId']}';
+      if (seen && r['editable'] == true) {
+        next = id;
+        break;
+      }
+      if (id == sid) seen = true;
+    }
+    setState(() => _active = next);
+    if (next.isEmpty) {
+      _toast('Last student done. Tap Save evaluation when you are ready.');
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final c = _rowKeys[next]?.currentContext;
+      if (c != null && mounted) {
+        Scrollable.ensureVisible(c, alignment: 0.3, duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
+      }
+    });
+  }
+
+  Widget _markChip(String sid, int n, bool on, bool allowed, List<Map<String, dynamic>> shown) {
+    return Expanded(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 1.5),
+        child: GestureDetector(
+          onTap: allowed ? () => _pick(sid, n, shown) : null,
+          child: Container(
+            height: 40,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: on ? _purple : (allowed ? const Color(0xFFF1F5F9) : const Color(0xFFF8FAFC)),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: on ? _purple : const Color(0xFFCBD5E1)),
+            ),
+            child: Text(
+              '$n',
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: on ? Colors.white : (allowed ? _ink : const Color(0xFFCBD5E1))),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _row(Map<String, dynamic> r, List<Map<String, dynamic>> shown) {
     final sid = '${r['studentId']}';
     final editable = r['editable'] == true;
     final father = '${r['fatherName'] ?? ''}';
     final roll = '${r['rollNo'] ?? ''}';
+    final cur = (_vals[sid] ?? const <String, String>{})[_cat] ?? '';
+    final mx = int.tryParse((_max[_cat] ?? '10').trim()) ?? 10;
+    final active = _active == sid;
     return Container(
+      key: _rowKeys.putIfAbsent(sid, () => GlobalKey()),
       margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: active ? _purple : Colors.transparent, width: 2),
         boxShadow: const [BoxShadow(color: Color(0x140F172A), blurRadius: 12, offset: Offset(0, 6))],
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 40,
-            height: 40,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(color: _purple, borderRadius: BorderRadius.circular(13)),
-            child: Text(roll.isEmpty ? '-' : roll, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12)),
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: _purple, borderRadius: BorderRadius.circular(13)),
+                child: Text(roll.isEmpty ? '-' : roll, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12)),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('${r['name']}', style: const TextStyle(fontWeight: FontWeight.w800, color: _ink)),
+                    if (father.isNotEmpty) Text('Father: $father', style: const TextStyle(fontSize: 11, color: _muted)),
+                  ],
+                ),
+              ),
+              if (editable && _cat.isNotEmpty)
+                Text(cur.isEmpty ? '-' : '$cur/$mx', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: cur.isEmpty ? _muted : _purple))
+              else
+                const Text('View only', style: TextStyle(fontSize: 11, color: _muted)),
+            ],
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          if (editable && _cat.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Row(
               children: [
-                Text('${r['name']}', style: const TextStyle(fontWeight: FontWeight.w800, color: _ink)),
-                if (father.isNotEmpty) Text('Father: $father', style: const TextStyle(fontSize: 11, color: _muted)),
+                for (var n = 1; n <= 10; n++) _markChip(sid, n, cur == '$n', n <= mx, shown),
               ],
             ),
-          ),
-          if (editable && _cat.isNotEmpty)
-            SizedBox(
-              width: 72,
-              child: TextFormField(
-                key: ValueKey('$sid-$_cat-$_gen'),
-                initialValue: (_vals[sid] ?? const <String, String>{})[_cat] ?? '',
-                keyboardType: TextInputType.number,
-                textAlign: TextAlign.center,
-                decoration: InputDecoration(isDense: true, border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)), hintText: '-'),
-                onChanged: (v) => (_vals[sid] ??= <String, String>{})[_cat] = v,
-              ),
-            )
-          else
-            const Text('View only', style: TextStyle(fontSize: 11, color: _muted)),
+          ],
         ],
       ),
     );
@@ -315,6 +382,7 @@ class _TeacherEvaluationPageState extends State<TeacherEvaluationPage> {
       body: ListView(
         padding: EdgeInsets.zero,
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        cacheExtent: 1500,
         children: [
           Container(
             padding: EdgeInsets.fromLTRB(8, top + 8, 16, 18),
@@ -464,7 +532,7 @@ class _TeacherEvaluationPageState extends State<TeacherEvaluationPage> {
             else if (shown.isEmpty)
               const Padding(padding: EdgeInsets.all(24), child: Center(child: Text('No students to show.', style: TextStyle(color: _muted))))
             else
-              for (final r in shown) _row(r),
+              for (final r in shown) _row(r, shown),
           ],
           const SizedBox(height: 28),
         ],
